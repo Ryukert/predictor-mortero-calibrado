@@ -284,26 +284,27 @@ const App = () => {
             <div className="max-w-6xl mx-auto space-y-6 print:hidden">
                 
                 {/* Header Físico Premium */}
-                <header className="flex items-center gap-3 pb-4 border-b border-slate-200 flex-wrap">
-                    <div className="p-3 bg-blue-600 rounded-xl text-white shadow-sm">
-                        <CalculatorIcon />
-                    </div>
-                    <div className="flex-1 min-w-[250px]">
-                        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Predictor de Resistencia de Morteros</h1>
+                {/* Logotipos a cada lado (assets/; originales en img/): UAGro a la izquierda, MIIDT a la derecha.
+                    Ancho y alto fijos: la página no salta al cargarlos. */}
+                <header className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-6 pb-4 border-b-2 border-blue-600">
+                    <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="112" height="112" className="w-16 h-16 sm:w-28 sm:h-28" />
+                    <div className="flex flex-col items-center text-center gap-2 min-w-0">
+                        <div className="flex items-center gap-3">
+                            <div className="hidden sm:block p-3 bg-blue-600 rounded-xl text-white shadow-sm">
+                                <CalculatorIcon />
+                            </div>
+                            <h1 className="text-xl sm:text-2xl font-bold text-blue-700 tracking-tight">Predictor de Resistencia de Morteros</h1>
+                        </div>
                         <p className="text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
+                        <button type="button"
+                            onClick={() => window.print()}
+                            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
+                        >
+                            <PrinterIcon />
+                            Imprimir Reporte
+                        </button>
                     </div>
-                    {/* Logotipos (assets/; originales en img/). Ancho y alto fijos: la página no salta al cargarlos. */}
-                    <div className="flex items-center gap-3">
-                        <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="56" height="56" className="w-14 h-14" />
-                        <img src="assets/miidt.jpg" alt="Maestría en Ingeniería para la Innovación y Desarrollo Tecnológico (MIIDT)" width="56" height="56" className="w-14 h-14 rounded-full" />
-                    </div>
-                    <button type="button"
-                        onClick={() => window.print()}
-                        className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
-                    >
-                        <PrinterIcon />
-                        Imprimir Reporte
-                    </button>
+                    <img src="assets/miidt.jpg" alt="Maestría en Ingeniería para la Innovación y Desarrollo Tecnológico (MIIDT)" width="112" height="112" className="w-16 h-16 sm:w-28 sm:h-28 rounded-full" />
                 </header>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -369,7 +370,7 @@ const App = () => {
                                         <input
                                             type="radio" name="tipo-lote" id={'lote-' + valor} value={valor}
                                             checked={lote === valor} onChange={() => setLote(valor)}
-                                            className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500 cursor-pointer"
+                                            className="w-4 h-4 accent-blue-600 border-gray-300 focus:ring-indigo-500 cursor-pointer"
                                         />
                                         <label htmlFor={'lote-' + valor} className="text-sm font-semibold text-slate-700 cursor-pointer">{texto}</label>
                                     </div>
@@ -499,7 +500,7 @@ const App = () => {
                                             <ReferenceLine y={75} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideBottomRight', value: 'Min 75 (Norma)', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
                                             <ReferenceLine y={125} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideTopRight', value: 'Max 125', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
                                             
-                                            <Line name="Desarrollo Previsto" type="monotone" dataKey="strength" stroke="#2563eb" strokeWidth={3} dot={{ r: 5, fill: '#2563eb', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 7, strokeWidth: 0 }} animationDuration={1000} />
+                                            <Line name="Desarrollo Previsto" type="monotone" dataKey="strength" stroke="#193863" strokeWidth={3} dot={{ r: 5, fill: '#193863', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 7, strokeWidth: 0 }} animationDuration={1000} />
                                         </LineChart>
                                     ) : chartView === 'acCurve' ? (
                                         <LineChart data={acCurveData} margin={{ top: 10, right: 30, left: 25, bottom: 20 }}>
@@ -528,10 +529,10 @@ const App = () => {
                                                 x={kpis.wcRatio} 
                                                 y={kpis.fc28} 
                                                 r={8} 
-                                                fill="#2563eb" 
+                                                fill="#193863" 
                                                 stroke="#fff" 
                                                 strokeWidth={3} 
-                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#2563eb', fontWeight: 'bold', fontSize: 13 }} 
+                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#193863', fontWeight: 'bold', fontSize: 13 }} 
                                             />
                                         </LineChart>
                                     ) : (
@@ -565,7 +566,7 @@ const App = () => {
                                                 type="monotone" 
                                                 dataKey="userMf" 
                                                 name={`Tu Arena (MF ${finenessModulus})`} 
-                                                stroke={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "#2563eb" : "#ef4444"} 
+                                                stroke={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "#193863" : "#ef4444"} 
                                                 strokeWidth={2.5} 
                                                 dot={false} 
                                                 strokeDasharray={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "" : "5 5"} 
@@ -577,10 +578,10 @@ const App = () => {
                                                 x={kpis.cementM3} 
                                                 y={kpis.fc28} 
                                                 r={8} 
-                                                fill="#2563eb" 
+                                                fill="#193863" 
                                                 stroke="#fff" 
                                                 strokeWidth={3} 
-                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#2563eb', fontWeight: 'bold', fontSize: 13 }} 
+                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#193863', fontWeight: 'bold', fontSize: 13 }} 
                                             />
                                         </LineChart>
                                     )}
@@ -606,18 +607,14 @@ const App = () => {
 
             {/* --- VISTA DE IMPRESIÓN (Solo visible en Media Carta) --- */}
             <div className="hidden print:block w-[4.5in] mx-auto text-black">
-                <div className="border-b-2 border-black pb-2 mb-4 flex items-center justify-between">
-                    <div>
-                        <h2 className="text-lg font-bold uppercase">Reporte de Dosificación</h2>
+                <div className="border-b-2 border-blue-600 pb-2 mb-4 grid grid-cols-[auto_1fr_auto] items-center gap-3">
+                    <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="48" height="48" className="w-12 h-12" />
+                    <div className="text-center">
+                        <h2 className="text-lg font-bold uppercase text-blue-700">Reporte de Dosificación</h2>
                         <p className="text-xs text-gray-600">Normativa NTC-DECM (Morteros)</p>
-                    </div>
-                    <div className="text-right flex flex-col items-end gap-1">
-                        <div className="flex items-center gap-1.5">
-                            <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="32" height="32" className="w-8 h-8" />
-                            <img src="assets/miidt.jpg" alt="MIIDT" width="32" height="32" className="w-8 h-8 rounded-full" />
-                        </div>
                         <p className="text-[10px] font-bold">Fecha: {new Date().toLocaleDateString()}</p>
                     </div>
+                    <img src="assets/miidt.jpg" alt="MIIDT" width="48" height="48" className="w-12 h-12 rounded-full" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 mb-4 text-xs">

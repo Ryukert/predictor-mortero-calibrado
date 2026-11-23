@@ -67,8 +67,9 @@ try {
   ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
   const logos = () => p.evaluate(() => [...document.querySelectorAll("header img")].map((i) => ({ src: i.getAttribute("src"), alt: i.alt, ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) })));
   let lg = await logos();
-  ok(lg.length === 2 && lg.every((l) => l.ok && l.alt && l.w === 56) && /uagro/.test(lg[0].src) && /miidt/.test(lg[1].src),
-    "los logotipos de la UAGro y la MIIDT aparecen en el encabezado, con texto alternativo (" + lg.map((l) => l.src + " " + l.w + "px").join(", ") + ")");
+  const lados = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll("header img")].map((i) => i.getBoundingClientRect()); const h1 = document.querySelector("h1").getBoundingClientRect(); return a && b && a.right <= h1.left && b.left >= h1.right; });
+  ok(lg.length === 2 && lg.every((l) => l.ok && l.alt && l.w === 112) && /uagro/.test(lg[0].src) && /miidt/.test(lg[1].src) && lados,
+    "los logotipos de la UAGro (izquierda) y la MIIDT (derecha) flanquean el título a 112 px, con texto alternativo (" + lg.map((l) => l.src + " " + l.w + "px").join(", ") + ")");
   ok((await resultados(p)) === ESPERADO.inicial, "la mezcla inicial da lo mismo que la página original (" + (await resultados(p)) + ")");
   // ── Campos (punto 4): borrar o escribir algo inválido no cambia el cálculo ──
   const escribir = async (sel, texto) => { await p.click(sel, { clickCount: 3 }); await p.keyboard.press("Backspace"); if (texto) await p.type(sel, texto); await pausa(150); };
