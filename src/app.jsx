@@ -295,6 +295,8 @@ const App = () => {
                             </div>
                             <h1 className="text-xl sm:text-2xl font-bold text-blue-700 tracking-tight">Predictor de Resistencia de Morteros</h1>
                         </div>
+                        {/* Acento en el rojo institucional (Fuerza, #BC2132) */}
+                        <span className="block w-16 h-1 rounded-full bg-red-600" aria-hidden="true"></span>
                         <p className="text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
                         <button type="button"
                             onClick={() => window.print()}
@@ -488,10 +490,10 @@ const App = () => {
                                 <ResponsiveContainer width="100%" height="100%">
                                     {chartView === 'evolution' ? (
                                         <LineChart data={chartData} margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
-                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" />
+                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dada" />
                                             
-                                            <XAxis dataKey="day" tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Tiempo de Curado (Días)', position: 'insideBottom', offset: -10, fill: '#64748b', fontSize: 13 }} dy={10}/>
-                                            <YAxis tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Resistencia (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, dataMax => Math.ceil(Math.max(dataMax, 150) * 1.15)]}/>
+                                            <XAxis dataKey="day" tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Tiempo de Curado (Días)', position: 'insideBottom', offset: -10, fill: '#5e5f61', fontSize: 13 }} dy={10}/>
+                                            <YAxis tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Resistencia (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#5e5f61', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, dataMax => Math.ceil(Math.max(dataMax, 150) * 1.15)]}/>
                                             
                                             <Tooltip content={<CustomTooltip />} />
                                             
@@ -500,13 +502,13 @@ const App = () => {
                                             <ReferenceLine y={75} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideBottomRight', value: 'Min 75 (Norma)', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
                                             <ReferenceLine y={125} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideTopRight', value: 'Max 125', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
                                             
-                                            <Line name="Desarrollo Previsto" type="monotone" dataKey="strength" stroke="#193863" strokeWidth={3} dot={{ r: 5, fill: '#193863', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 7, strokeWidth: 0 }} animationDuration={1000} />
+                                            <Line name="Desarrollo Previsto" type="monotone" dataKey="strength" stroke="#183262" strokeWidth={3} dot={{ r: 5, fill: '#183262', strokeWidth: 2, stroke: '#fff' }} activeDot={{ r: 7, strokeWidth: 0 }} animationDuration={1000} />
                                         </LineChart>
                                     ) : chartView === 'acCurve' ? (
                                         <LineChart data={acCurveData} margin={{ top: 10, right: 30, left: 25, bottom: 20 }}>
-                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" />
-                                            <XAxis dataKey="ac" type="number" domain={[0.4, 3.0]} tickCount={14} tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Relación Agua/Cemento (A/C)', position: 'insideBottom', offset: -15, fill: '#64748b', fontSize: 13 }} dy={10}/>
-                                            <YAxis tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Resistencia Esperada (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 400]}/>
+                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dada" />
+                                            <XAxis dataKey="ac" type="number" domain={[0.4, 3.0]} tickCount={14} tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Relación Agua/Cemento (A/C)', position: 'insideBottom', offset: -15, fill: '#5e5f61', fontSize: 13 }} dy={10}/>
+                                            <YAxis tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Resistencia Esperada (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#5e5f61', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 400]}/>
                                             
                                             <Tooltip cursor={{strokeDasharray: '3 3'}} content={({ active, payload }) => {
                                                 if (active && payload && payload.length) {
@@ -522,24 +524,24 @@ const App = () => {
                                             }} />
                                             
                                             {/* Curva Teórica */}
-                                            <Line type="monotone" dataKey="teorica" stroke="#94a3b8" strokeWidth={2} dot={false} strokeDasharray="5 5" name="Curva Teórica (Abrams)" animationDuration={500}/>
+                                            <Line type="monotone" dataKey="teorica" stroke="#999b9d" strokeWidth={2} dot={false} strokeDasharray="5 5" name="Curva Teórica (Abrams)" animationDuration={500}/>
                                             
                                             {/* Punto exacto de la mezcla del usuario */}
                                             <ReferenceDot 
                                                 x={kpis.wcRatio} 
                                                 y={kpis.fc28} 
                                                 r={8} 
-                                                fill="#193863" 
+                                                fill="#183262" 
                                                 stroke="#fff" 
                                                 strokeWidth={3} 
-                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#193863', fontWeight: 'bold', fontSize: 13 }} 
+                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#183262', fontWeight: 'bold', fontSize: 13 }} 
                                             />
                                         </LineChart>
                                     ) : (
                                         <LineChart data={mfChartData} margin={{ top: 10, right: 30, left: 25, bottom: 20 }}>
-                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" />
-                                            <XAxis dataKey="cement" type="number" domain={[100, 700]} tickCount={13} tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Contenido de Cemento (kg/m³)', position: 'insideBottom', offset: -15, fill: '#64748b', fontSize: 13 }} dy={10}/>
-                                            <YAxis tick={{ fill: '#64748b', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#cbd5e1' }} label={{ value: 'Resistencia a 28 días (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#64748b', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 400]}/>
+                                            <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dada" />
+                                            <XAxis dataKey="cement" type="number" domain={[100, 700]} tickCount={13} tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Contenido de Cemento (kg/m³)', position: 'insideBottom', offset: -15, fill: '#5e5f61', fontSize: 13 }} dy={10}/>
+                                            <YAxis tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Resistencia a 28 días (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#5e5f61', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 400]}/>
                                             
                                             <Tooltip cursor={{strokeDasharray: '3 3'}} content={({ active, payload }) => {
                                                 if (active && payload && payload.length) {
@@ -553,20 +555,20 @@ const App = () => {
                                                 return null;
                                             }} />
                                             
-                                            <Legend verticalAlign="top" height={36} iconType="plainline" wrapperStyle={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}/>
+                                            <Legend verticalAlign="top" height={36} iconType="plainline" wrapperStyle={{ fontSize: '12px', fontWeight: 600, color: '#434244' }}/>
 
                                             {/* Curvas base de referencia en tonos de gris */}
-                                            <Line type="monotone" dataKey="mf20" name="MF 2.0" stroke="#cbd5e1" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf25" name="MF 2.5" stroke="#94a3b8" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf30" name="MF 3.0" stroke="#64748b" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf35" name="MF 3.5" stroke="#475569" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                            <Line type="monotone" dataKey="mf20" name="MF 2.0" stroke="#c0c1c2" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                            <Line type="monotone" dataKey="mf25" name="MF 2.5" stroke="#999b9d" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                            <Line type="monotone" dataKey="mf30" name="MF 3.0" stroke="#5e5f61" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+                                            <Line type="monotone" dataKey="mf35" name="MF 3.5" stroke="#434244" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                                             
                                             {/* Curva interpolada según el MF ingresado por el usuario */}
                                             <Line 
                                                 type="monotone" 
                                                 dataKey="userMf" 
                                                 name={`Tu Arena (MF ${finenessModulus})`} 
-                                                stroke={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "#193863" : "#ef4444"} 
+                                                stroke={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "#183262" : "#CC2229"} 
                                                 strokeWidth={2.5} 
                                                 dot={false} 
                                                 strokeDasharray={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "" : "5 5"} 
@@ -578,10 +580,10 @@ const App = () => {
                                                 x={kpis.cementM3} 
                                                 y={kpis.fc28} 
                                                 r={8} 
-                                                fill="#193863" 
+                                                fill="#183262" 
                                                 stroke="#fff" 
                                                 strokeWidth={3} 
-                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#193863', fontWeight: 'bold', fontSize: 13 }} 
+                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#183262', fontWeight: 'bold', fontSize: 13 }} 
                                             />
                                         </LineChart>
                                     )}
@@ -611,6 +613,7 @@ const App = () => {
                     <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="48" height="48" className="w-12 h-12" />
                     <div className="text-center">
                         <h2 className="text-lg font-bold uppercase text-blue-700">Reporte de Dosificación</h2>
+                        <span className="block w-12 h-0.5 mx-auto my-0.5 bg-red-600" aria-hidden="true"></span>
                         <p className="text-xs text-gray-600">Normativa NTC-DECM (Morteros)</p>
                         <p className="text-[10px] font-bold">Fecha: {new Date().toLocaleDateString()}</p>
                     </div>
@@ -657,7 +660,7 @@ const App = () => {
                     {/* Gráfica Estática para Impresión */}
                     <div className="mt-2 flex justify-center">
                         <LineChart width={380} height={170} data={chartData}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d9dada" />
                             <XAxis dataKey="day" tick={{ fontSize: 10 }} label={{ value: 'Días', position: 'insideBottom', offset: -5, fontSize: 10 }} />
                             <YAxis tick={{ fontSize: 10 }} label={{ value: 'kgf/cm²', angle: -90, position: 'insideLeft', fontSize: 10 }} />
                             <ReferenceArea y1={75} y2={125} fill="#10b981" fillOpacity={0.1} />
@@ -671,12 +674,12 @@ const App = () => {
                     <h3 className="font-bold border-b border-gray-300 mb-1 pb-1 text-center">Curva Relación A/C vs Resistencia</h3>
                     <div className="mt-2 flex justify-center">
                         <LineChart width={380} height={170} data={acCurveData}>
-                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#d9dada" />
                             <XAxis dataKey="ac" type="number" domain={[0.4, 3.0]} tickCount={10} tick={{ fontSize: 10 }} label={{ value: 'Relación A/C', position: 'insideBottom', offset: -5, fontSize: 10 }} />
                             <YAxis tick={{ fontSize: 10 }} label={{ value: 'kgf/cm²', angle: -90, position: 'insideLeft', fontSize: 10 }} domain={[0, 400]} />
                             
                             {/* Curva punteada base */}
-                            <Line type="monotone" dataKey="teorica" stroke="#64748b" strokeWidth={1.5} dot={false} strokeDasharray="4 4" isAnimationActive={false} />
+                            <Line type="monotone" dataKey="teorica" stroke="#5e5f61" strokeWidth={1.5} dot={false} strokeDasharray="4 4" isAnimationActive={false} />
                             
                             {/* Punto con la mezcla actual */}
                             <ReferenceDot x={kpis.wcRatio} y={kpis.fc28} r={5} fill="#000" stroke="#fff" strokeWidth={1.5} />
