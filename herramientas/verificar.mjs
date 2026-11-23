@@ -50,6 +50,13 @@ const ESPERADO = {
 const resultados = (p) => p.evaluate(() => [...document.querySelectorAll(".text-3xl")].map((e) => e.textContent.trim()).join(" | ") + " || " +
   [...document.querySelectorAll(".bg-slate-50 .text-slate-900")].map((e) => e.textContent.trim()).filter((t) => /^\d/.test(t)).join(", "));
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+// La imagen que usa la capa de fondo (body::before) se puede descargar y decodificar.
+const fondoCargado = (p) => p.evaluate(() => {
+  const url = (getComputedStyle(document.body, "::before").backgroundImage.match(/url\("?([^")]+)"?\)/) || [])[1];
+  if (!url) return false;
+  const img = new Image(); img.src = url;
+  return img.decode().then(() => img.naturalWidth > 0, () => false);
+});
 
 try {
   // ── 2. Sin CDN, sin errores y mismos resultados ──
@@ -73,6 +80,14 @@ try {
   }));
   ok(colores.boton === "rgb(24, 50, 98)" && colores.linea === "rgb(24, 50, 98)" && colores.acento === "rgb(188, 33, 50)",
     "colores institucionales: azul #183262 en botón y línea, rojo #BC2132 en el acento (" + Object.values(colores).join(", ") + ")");
+  // Fondo de pantalla: una capa fija detrás de todo, con la imagen del propio sitio, y el encabezado en tarjeta blanca.
+  const fondo = await p.evaluate(() => ({
+    imagen: getComputedStyle(document.body, "::before").backgroundImage,
+    fija: getComputedStyle(document.body, "::before").position,
+    tarjeta: getComputedStyle(document.querySelector("header")).backgroundColor,
+  }));
+  ok(/assets\/fondo\.webp/.test(fondo.imagen) && fondo.fija === "fixed" && fondo.tarjeta === "rgb(255, 255, 255)" && (await fondoCargado(p)),
+    "el fondo de pantalla carga del propio sitio, fijo, y el encabezado va en tarjeta blanca");
   // Tipografía del manual de identidad: Montserrat, servida por el propio sitio.
   const tipo = await p.evaluate(() => document.fonts.ready.then(() => ({
     familia: getComputedStyle(document.querySelector("h1")).fontFamily,
@@ -149,6 +164,7 @@ try {
   ok(sinRed && (await resultados(p)) === ESPERADO.inicial, "sin internet, después de la primera visita, abre y calcula igual");
   await pausa(300);
   ok((await logos()).every((l) => l.ok), "y los logotipos también se ven sin internet");
+  ok(await fondoCargado(p), "y el fondo de pantalla también se ve sin internet");
   ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check("700 16px Montserrat") && [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Montserrat" && f.status === "loaded"))),
     "y la tipografía Montserrat también carga sin internet");
   await p.setOfflineMode(false);

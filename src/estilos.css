@@ -14,6 +14,21 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fondo de pantalla (img/fondo-original.png, optimizado a WebP: 70 KB, y 25 KB en celular).
+   Va en una capa fija detrás de todo: no se estira con lo largo de la página y funciona igual en iPhone,
+   donde background-attachment: fixed no sirve. El color de respaldo es el tono del fondo mientras carga. */
+body { background-color: #262626; }
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: #262626 url(fondo.webp) center / cover no-repeat;
+}
+@media (max-width: 767px) {
+    body::before { background-image: url(fondo-movil.webp); }
+}
+
 /* Reglas exclusivas para el formato de impresión */
 @media print {
     @page {
@@ -22,6 +37,9 @@
     }
     body {
         background-color: white !important;
+    }
+    body::before {
+        display: none; /* el fondo no se imprime */
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
     }
