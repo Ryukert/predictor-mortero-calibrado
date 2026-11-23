@@ -73,6 +73,12 @@ try {
   }));
   ok(colores.boton === "rgb(24, 50, 98)" && colores.linea === "rgb(24, 50, 98)" && colores.acento === "rgb(188, 33, 50)",
     "colores institucionales: azul #183262 en botón y línea, rojo #BC2132 en el acento (" + Object.values(colores).join(", ") + ")");
+  // Tipografía del manual de identidad: Montserrat, servida por el propio sitio.
+  const tipo = await p.evaluate(() => document.fonts.ready.then(() => ({
+    familia: getComputedStyle(document.querySelector("h1")).fontFamily,
+    cargada: [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Montserrat" && f.status === "loaded"),
+  })));
+  ok(/^"?Montserrat/.test(tipo.familia) && tipo.cargada, "la tipografía es Montserrat y se carga del propio sitio (" + tipo.familia.split(",")[0] + ")");
   const logos = () => p.evaluate(() => [...document.querySelectorAll("header img")].map((i) => ({ src: i.getAttribute("src"), alt: i.alt, ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) })));
   let lg = await logos();
   const lados = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll("header img")].map((i) => i.getBoundingClientRect()); const h1 = document.querySelector("h1").getBoundingClientRect(); return a && b && a.right <= h1.left && b.left >= h1.right; });
@@ -143,6 +149,8 @@ try {
   ok(sinRed && (await resultados(p)) === ESPERADO.inicial, "sin internet, después de la primera visita, abre y calcula igual");
   await pausa(300);
   ok((await logos()).every((l) => l.ok), "y los logotipos también se ven sin internet");
+  ok(await p.evaluate(() => document.fonts.ready.then(() => document.fonts.check("700 16px Montserrat") && [...document.fonts].some((f) => f.family.replace(/"/g, "") === "Montserrat" && f.status === "loaded"))),
+    "y la tipografía Montserrat también carga sin internet");
   await p.setOfflineMode(false);
   await p.close();
 
