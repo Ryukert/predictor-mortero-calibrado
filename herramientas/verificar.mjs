@@ -65,6 +65,14 @@ try {
   ok(fuera.length === 0, "no pide nada fuera del propio sitio (sin CDN)" + (fuera.length ? ": " + fuera.slice(0, 3).join(", ") : ""));
   ok(await p.evaluate(() => document.querySelectorAll(".recharts-surface").length > 0), "la gráfica de Recharts se dibuja");
   ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
+  // Colores institucionales de la UAGro (manual de identidad gráfica): azul #183262, rojo #BC2132, gris #434244.
+  const colores = await p.evaluate(() => ({
+    boton: getComputedStyle([...document.querySelectorAll("button")].find((b) => /Imprimir/.test(b.textContent))).backgroundColor,
+    acento: getComputedStyle(document.querySelector("header span.bg-red-600")).backgroundColor,
+    linea: getComputedStyle(document.querySelector("header")).borderBottomColor,
+  }));
+  ok(colores.boton === "rgb(24, 50, 98)" && colores.linea === "rgb(24, 50, 98)" && colores.acento === "rgb(188, 33, 50)",
+    "colores institucionales: azul #183262 en botón y línea, rojo #BC2132 en el acento (" + Object.values(colores).join(", ") + ")");
   const logos = () => p.evaluate(() => [...document.querySelectorAll("header img")].map((i) => ({ src: i.getAttribute("src"), alt: i.alt, ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) })));
   let lg = await logos();
   const lados = await p.evaluate(() => { const [a, b] = [...document.querySelectorAll("header img")].map((i) => i.getBoundingClientRect()); const h1 = document.querySelector("h1").getBoundingClientRect(); return a && b && a.right <= h1.left && b.left >= h1.right; });
