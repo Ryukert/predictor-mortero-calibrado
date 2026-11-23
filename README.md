@@ -28,7 +28,7 @@ img/                     Logotipos originales: uagro-original.png (sello UAGro, 
 ```
 
 Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver `.npmrc`), Tailwind 3.4.17,
-esbuild 0.24.2. Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
+esbuild 0.24.2, Montserrat (Fontsource 5.3.0). Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
 
 ## Hacer un cambio
 
@@ -46,4 +46,33 @@ Las pruebas revisan que lo compilado corresponda a `src/`, que la página no pid
 mezcla inicial y los cinco presets de obra den exactamente lo mismo que la versión original, que funcione sin
 internet y abierta con doble clic. Corren en GitHub Actions en cada push.
 
-Ramas: `main` es lo publicado; los cambios se hacen en `feature/…` o `fix/…` desde `develop` y vuelven a ella.
+## Ramas y versiones
+
+Versión actual: **1.4.0**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+
+| Rama | Para qué |
+| --- | --- |
+| `main` | Lo publicado: Vercel lo sirve en la dirección pública. Solo recibe `develop` y ramas `release/…`. |
+| `develop` | Integración: aquí se juntan los cambios antes de publicarlos. |
+| `feature/<tema>`, `fix/<tema>` | Una función o una corrección. Sale de `develop` y vuelve a `develop`. |
+| `release/vX.Y.Z` | Una rama por versión. Sale de `develop`, ahí se sube la versión (`package.json` y `CHANGELOG.md`) y de ahí pasa a `main`. **No se borra**: queda como registro de lo que se publicó. |
+
+Cada versión publicada tiene su rama `release/vX.Y.Z` y su etiqueta anotada `vX.Y.Z`, desde la 1.0.0:
+
+```bash
+git tag -l                                  # todas las versiones
+git switch --detach v1.2.0                  # ver la calculadora tal como era en la 1.2.0
+```
+
+Publicar una versión:
+
+```bash
+git switch -c release/v1.5.0 develop
+npm version 1.5.0 --no-git-tag-version      # y pasar «Sin publicar» del CHANGELOG a [1.5.0]
+npm run construir && npm run probar
+git commit -am "Versión 1.5.0"
+git switch main && git merge --no-ff release/v1.5.0
+git tag -a v1.5.0 -m "Versión 1.5.0: …"
+git switch develop && git merge main
+git push origin main develop release/v1.5.0 v1.5.0
+```
