@@ -35,6 +35,9 @@ const gris = {
 
 module.exports = {
   content: ['./src/**/*.{jsx,html}'],
-  theme: { extend: { colors: { blue: azul, indigo: azul, red: rojo, slate: gris, gray: gris, uagro: { azul, rojo, gris } } } },
+  theme: { extend: {
+    // Tipografía recomendada por el manual (Montserrat); si no carga, la del sistema.
+    fontFamily: { sans: ['Montserrat', ...require('tailwindcss/defaultTheme').fontFamily.sans] },
+    colors: { blue: azul, indigo: azul, red: rojo, slate: gris, gray: gris, uagro: { azul, rojo, gris } } } },
   plugins: [],
 };
