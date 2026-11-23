@@ -12,6 +12,15 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+### Agregado
+
+- **Fondo de pantalla** con temática de morteros (laboratorio, arena, cubos de prueba y cuchara). El original de 2.5 MB (`img/fondo-original.png`) se optimizó a WebP: 70 KB en escritorio y 25 KB en celular. Va en una capa fija detrás de todo, también se ve sin internet y no se imprime.
+- Pruebas: el fondo carga del propio sitio y sin internet (36 en total).
+
+### Cambiado
+
+- El encabezado va en una tarjeta blanca, como el resto de la página, para que se lea sobre el fondo oscuro. En celular los logotipos miden 48 px y el botón «Imprimir Reporte» ya no se parte en dos líneas.
+
 ## [1.4.0] · 23 de noviembre de 2026
 
 Tipografía institucional y registro de versiones.

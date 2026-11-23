@@ -285,9 +285,9 @@ const App = () => {
                 
                 {/* Header Físico Premium */}
                 {/* Logotipos a cada lado (assets/; originales en img/): UAGro a la izquierda, MIIDT a la derecha.
-                    Ancho y alto fijos: la página no salta al cargarlos. */}
-                <header className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-6 pb-4 border-b-2 border-blue-600">
-                    <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="112" height="112" className="w-16 h-16 sm:w-28 sm:h-28" />
+                    Ancho y alto fijos: la página no salta al cargarlos. En tarjeta blanca para que se lea sobre el fondo oscuro. */}
+                <header className="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-6 p-3 sm:p-6 bg-white rounded-2xl shadow-lg border-b-4 border-blue-600">
+                    <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="112" height="112" className="w-12 h-12 sm:w-28 sm:h-28" />
                     <div className="flex flex-col items-center text-center gap-2 min-w-0">
                         <div className="flex items-center gap-3">
                             <div className="hidden sm:block p-3 bg-blue-600 rounded-xl text-white shadow-sm">
@@ -297,16 +297,16 @@ const App = () => {
                         </div>
                         {/* Acento en el rojo institucional (Fuerza, #BC2132) */}
                         <span className="block w-16 h-1 rounded-full bg-red-600" aria-hidden="true"></span>
-                        <p className="text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
+                        <p className="text-xs sm:text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
                         <button type="button"
                             onClick={() => window.print()}
-                            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
+                            className="flex items-center gap-2 px-4 py-2 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
                         >
                             <PrinterIcon />
                             Imprimir Reporte
                         </button>
                     </div>
-                    <img src="assets/miidt.jpg" alt="Maestría en Ingeniería para la Innovación y Desarrollo Tecnológico (MIIDT)" width="112" height="112" className="w-16 h-16 sm:w-28 sm:h-28 rounded-full" />
+                    <img src="assets/miidt.jpg" alt="Maestría en Ingeniería para la Innovación y Desarrollo Tecnológico (MIIDT)" width="112" height="112" className="w-12 h-12 sm:w-28 sm:h-28 rounded-full" />
                 </header>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

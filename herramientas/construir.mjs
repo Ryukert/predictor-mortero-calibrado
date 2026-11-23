@@ -46,7 +46,7 @@ const js = huella("assets/app.js"), css = huella("assets/app.css");
 fs.writeFileSync(en("index.html"), fs.readFileSync(en("src", "index.html"), "utf8")
   .replace("__HUELLA_JS__", js).replace("__HUELLA_CSS__", css));
 
-const ARCHIVOS = ["./", "index.html", "assets/app.js?v=" + js, "assets/app.css?v=" + css, "assets/icono.svg", "assets/fuentes/montserrat.woff2", "assets/uagro.png", "assets/miidt.jpg", "assets/registro-sw.js", "manifest.webmanifest"];
+const ARCHIVOS = ["./", "index.html", "assets/app.js?v=" + js, "assets/app.css?v=" + css, "assets/icono.svg", "assets/fuentes/montserrat.woff2", "assets/fondo.webp", "assets/fondo-movil.webp","assets/uagro.png", "assets/miidt.jpg", "assets/registro-sw.js", "manifest.webmanifest"];
 fs.writeFileSync(en("sw.js"), `// Modo sin conexión. Archivo generado por herramientas/construir.mjs: no se edita a mano.
 // La primera visita guarda la página; después funciona sin internet. Con red, siempre se pide lo más nuevo.
 const CACHE = "mortero-${js}-${css}";

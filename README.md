@@ -24,7 +24,8 @@ src/index.html           Plantilla de la página
 herramientas/construir.mjs   Compila src/ → index.html, assets/app.js, assets/app.css y sw.js
 herramientas/verificar.mjs   Pruebas en Chrome sin ventana
 assets/                  Lo compilado (se sube al repositorio), los logotipos (128 px), el ícono y el registro del modo sin conexión
-img/                     Logotipos originales: uagro-original.png (sello UAGro, 2238 px) y miidt-original.jpg (MIIDT)
+img/                     Originales: uagro-original.png (sello UAGro, 2238 px), miidt-original.jpg (MIIDT) y
+                         fondo-original.png (fondo de pantalla; en assets/ va como fondo.webp y fondo-movil.webp)
 ```
 
 Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver `.npmrc`), Tailwind 3.4.17,
