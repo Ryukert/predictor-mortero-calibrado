@@ -1,0 +1,107 @@
+// Pruebas (npm run probar), en Chrome o Edge sin ventana:
+//   - lo compilado (assets/, index.html, sw.js) corresponde a src/: si no, hay que correr npm run construir;
+//   - la página no pide nada fuera del propio sitio (sin CDN) y no da errores;
+//   - los resultados son los mismos que daba la página original (mezcla inicial y los cinco presets de obra);
+//   - funciona sin internet después de la primera visita y al abrir el archivo con doble clic.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import puppeteer from "puppeteer-core";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let total = 0, fallas = 0;
+const ok = (c, t) => { total++; if (!c) fallas++; console.log((c ? "  ok    " : "  FALLA ") + t); };
+
+// ── 1. Lo compilado está al día ──
+const GENERADOS = ["assets/app.js", "assets/app.css", "index.html", "sw.js"];
+const leer = (f) => fs.readFileSync(path.join(RAIZ, f), "utf8").replace(/\r\n/g, "\n");
+const antes = GENERADOS.map(leer);
+execFileSync(process.execPath, [path.join(RAIZ, "herramientas", "construir.mjs")], { cwd: RAIZ, stdio: "ignore" });
+const cambiados = GENERADOS.filter((f, i) => leer(f) !== antes[i]);
+ok(cambiados.length === 0, "lo compilado corresponde a src/" + (cambiados.length ? " — estaba atrasado: " + cambiados.join(", ") + " (ya se regeneró; súbelo)" : ""));
+
+// ── Servidor local con los archivos del proyecto ──
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const srv = http.createServer((q, r) => {
+  let u = decodeURIComponent(q.url.split("?")[0]); if (u.endsWith("/")) u += "index.html";
+  const f = path.join(RAIZ, u);
+  if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { "Content-Type": TIPOS[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(r);
+});
+await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
+const BASE = "http://127.0.0.1:" + srv.address().port;
+
+const CANDIDATOS = [process.env.NAVEGADOR, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
+const nav = await puppeteer.launch({ executablePath: CANDIDATOS.find((p) => p && fs.existsSync(p)), headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });
+
+// Valores de la página original (con React, Recharts y Babel de CDN), leídos el 23 de noviembre de 2026:
+// [a/c, resistencia a 28 días, rendimiento en L] y el lote de prueba de 0.01 m³ [cemento kg, agua L, arena kg].
+const ESPERADO = {
+  inicial: "0.76 | 163.8 | 99.8 || 5.01 kg, 3.81 L, 11.42 kg",
+  "1:2": "0.57 | 305.4 | 73.4 || 6.81 kg, 3.88 L, 9.71 kg",
+  "1:3": "0.76 | 163.8 | 99.8 || 5.01 kg, 3.81 L, 11.42 kg",
+  "1:4": "0.95 | 87.9 | 126.2 || 3.96 kg, 3.76 L, 12.42 kg",
+  "1:5": "1.14 | 43.9 | 152.6 || 3.28 kg, 3.74 L, 13.07 kg",
+  "1:6": "1.33 | 27.6 | 179 || 2.79 kg, 3.72 L, 13.53 kg",
+};
+const resultados = (p) => p.evaluate(() => [...document.querySelectorAll(".text-3xl")].map((e) => e.textContent.trim()).join(" | ") + " || " +
+  [...document.querySelectorAll(".bg-slate-50 .text-slate-900")].map((e) => e.textContent.trim()).filter((t) => /^\d/.test(t)).join(", "));
+const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
+
+try {
+  // ── 2. Sin CDN, sin errores y mismos resultados ──
+  const p = await nav.newPage();
+  await p.setViewport({ width: 1280, height: 900 });
+  const fuera = [], errores = [];
+  p.on("request", (r) => { if (!r.url().startsWith(BASE) && !r.url().startsWith("data:")) fuera.push(r.url()); });
+  p.on("pageerror", (e) => errores.push(e.message));
+  p.on("console", (m) => { if (m.type() === "error") errores.push(m.text()); });
+  await p.goto(BASE + "/", { waitUntil: "networkidle0" });
+  await p.waitForSelector("h1", { timeout: 15000 });
+  ok(/Predictor de Resistencia de Morteros/.test(await p.$eval("h1", (e) => e.textContent)), "la calculadora se dibuja");
+  ok(fuera.length === 0, "no pide nada fuera del propio sitio (sin CDN)" + (fuera.length ? ": " + fuera.slice(0, 3).join(", ") : ""));
+  ok(await p.evaluate(() => document.querySelectorAll(".recharts-surface").length > 0), "la gráfica de Recharts se dibuja");
+  ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
+  ok((await resultados(p)) === ESPERADO.inicial, "la mezcla inicial da lo mismo que la página original (" + (await resultados(p)) + ")");
+  await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Obra").click());
+  await pausa(200);
+  for (const preset of ["1:2", "1:3", "1:4", "1:5", "1:6"]) {
+    await p.evaluate((t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t).click(), preset);
+    await pausa(150);
+    const r = await resultados(p);
+    ok(r === ESPERADO[preset], `preset ${preset}: igual que la original (${r})`);
+  }
+  for (const vista of ["Curva A/C", "MF", "Tiempo"]) {
+    await p.evaluate((t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t).click(), vista);
+    await pausa(200);
+  }
+  ok(errores.length === 0, "sin errores de JavaScript al usarla (presets y las tres gráficas)" + (errores.length ? ": " + errores.slice(0, 2).join(" | ") : ""));
+
+  // ── 3. Sin internet ──
+  await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.reload({ waitUntil: "networkidle0" });   // el service worker ya controla la página
+  await p.setOfflineMode(true);
+  await p.reload({ waitUntil: "domcontentloaded" });
+  const sinRed = await p.waitForSelector("h1", { timeout: 15000 }).then(() => true, () => false);
+  ok(sinRed && (await resultados(p)) === ESPERADO.inicial, "sin internet, después de la primera visita, abre y calcula igual");
+  await p.setOfflineMode(false);
+  await p.close();
+
+  // ── 4. Doble clic (file://) ──
+  const f = await nav.newPage();
+  const erroresF = [];
+  f.on("pageerror", (e) => erroresF.push(e.message));
+  await f.goto(pathToFileURL(path.join(RAIZ, "index.html")).href, { waitUntil: "load" });
+  const abre = await f.waitForSelector("h1", { timeout: 15000 }).then(() => true, () => false);
+  ok(abre && erroresF.length === 0, "abierta con doble clic (file://) funciona igual" + (erroresF.length ? ": " + erroresF[0] : ""));
+  await f.close();
+} finally {
+  await nav.close();
+  srv.close();
+}
+
+console.log(`\nPredictor de mortero: ${total - fallas} de ${total} pruebas bien` + (fallas ? ` · ${fallas} FALLAS` : ""));
+process.exit(fallas ? 1 : 0);

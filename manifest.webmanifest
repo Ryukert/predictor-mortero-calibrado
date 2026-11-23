@@ -1,0 +1,12 @@
+{
+  "name": "Predictor de Mortero · NTC-DECM",
+  "short_name": "Mortero",
+  "description": "Dosificación y resistencia de morteros calibrada con las NTC-DECM. Funciona sin internet.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "icons": [{ "src": "assets/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

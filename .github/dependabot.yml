@@ -1,0 +1,20 @@
+# Actualizaciones de dependencias: un pull request al mes hacia develop, con todas juntas. Las versiones van fijas en
+# package.json (sin ^): nada cambia solo; cada actualización pasa por las pruebas antes de unirse.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    groups:
+      dependencias: { patterns: ['*'] }
+    ignore:
+      # Recharts 2.1.9 se conserva a propósito (ver .npmrc); subirla es otra tarea con su propia revisión visual.
+      - dependency-name: recharts
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule: { interval: monthly }
+    groups:
+      acciones: { patterns: ['*'] }

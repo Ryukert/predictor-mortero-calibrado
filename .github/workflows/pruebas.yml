@@ -1,0 +1,32 @@
+name: Pruebas
+
+# En cada push y pull request: que lo compilado corresponda a src/, que la página no use CDN, que calcule igual que
+# la versión original, que funcione sin internet y con doble clic (herramientas/verificar.mjs).
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'fix/**']
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: Compilado al día y página verificada en Chrome
+        env:
+          CI: 'true'
+          NAVEGADOR: /usr/bin/google-chrome
+        run: npm run probar
