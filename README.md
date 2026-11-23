@@ -2,6 +2,8 @@
 
 Calculadora web de dosificación y resistencia de morteros, calibrada con las NTC-DECM.
 
+**En línea:** https://predictor-mortero-calibrado.vercel.app (Vercel publica la rama `main` en cada push; `vercel.json` y `.vercelignore` hacen que sirva lo compilado tal cual, sin instalar ni compilar).
+
 ## Cómo abrirla
 
 - **Doble clic en `index.html`**: funciona sin instalar nada y sin internet.
