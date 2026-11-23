@@ -1,7 +1,7 @@
 // Modo sin conexión. Archivo generado por herramientas/construir.mjs: no se edita a mano.
 // La primera visita guarda la página; después funciona sin internet. Con red, siempre se pide lo más nuevo.
-const CACHE = "mortero-d9255ba59a-f865374ea8";
-const ARCHIVOS = ["./","index.html","assets/app.js?v=d9255ba59a","assets/app.css?v=f865374ea8","assets/icono.svg","assets/uagro.png","assets/miidt.jpg","assets/registro-sw.js","manifest.webmanifest"];
+const CACHE = "mortero-b108eefc9e-b218dc855e";
+const ARCHIVOS = ["./","index.html","assets/app.js?v=b108eefc9e","assets/app.css?v=b218dc855e","assets/icono.svg","assets/uagro.png","assets/miidt.jpg","assets/registro-sw.js","manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
