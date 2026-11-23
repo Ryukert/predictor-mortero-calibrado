@@ -14,7 +14,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Fondo de pantalla (img/fondo-original.png, optimizado a WebP: 70 KB, y 25 KB en celular).
+/* Fondo de pantalla (img/fondo-original.png, optimizado a WebP: 70 KB, y 28 KB en celular).
    Va en una capa fija detrás de todo: no se estira con lo largo de la página y funciona igual en iPhone,
    donde background-attachment: fixed no sirve. El color de respaldo es el tono del fondo mientras carga. */
 body { background-color: #262626; }
@@ -25,8 +25,10 @@ body::before {
     z-index: -1;
     background: #262626 url(fondo.webp) center / cover no-repeat;
 }
+/* En celular (pantalla vertical) va un recorte vertical del lado izquierdo de la imagen: prensa, gráfica de
+   resistencia, cubeta y arena, en vez del centro oscuro. Anclado abajo para que la arena siempre se vea. */
 @media (max-width: 767px) {
-    body::before { background-image: url(fondo-movil.webp); }
+    body::before { background-image: url(fondo-movil.webp); background-position: center bottom; }
 }
 
 /* Reglas exclusivas para el formato de impresión */
