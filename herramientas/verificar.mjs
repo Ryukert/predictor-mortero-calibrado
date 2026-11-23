@@ -66,8 +66,49 @@ try {
   ok(await p.evaluate(() => document.querySelectorAll(".recharts-surface").length > 0), "la gráfica de Recharts se dibuja");
   ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
   ok((await resultados(p)) === ESPERADO.inicial, "la mezcla inicial da lo mismo que la página original (" + (await resultados(p)) + ")");
+  // ── Campos (punto 4): borrar o escribir algo inválido no cambia el cálculo ──
+  const escribir = async (sel, texto) => { await p.click(sel, { clickCount: 3 }); await p.keyboard.press("Backspace"); if (texto) await p.type(sel, texto); await pausa(150); };
+  await escribir("#cemento-lab", "");
+  let c = await p.evaluate(() => ({ invalido: document.querySelector("#cemento-lab").getAttribute("aria-invalid"), aviso: document.querySelector("#cemento-lab-aviso")?.textContent || "" }));
+  ok((await resultados(p)) === ESPERADO.inicial && c.invalido === "true" && /se calcula con 50/.test(c.aviso), "borrar «Cemento» ya no lleva la resistencia a 0: se sigue calculando con 50 y el campo lo avisa");
+  // Salir del campo con un clic en otra cosa: el clic llega a su destino (la página no se mueve) y el aviso sigue.
+  await p.click("#lote-cubos"); await pausa(150);
+  ok(await p.evaluate(() => document.querySelector("#lote-cubos").checked && document.querySelector("#cemento-lab").getAttribute("aria-invalid") === "true"),
+    "con el campo vacío, un clic en otra opción sí la marca (nada se mueve al salir) y el campo sigue avisando");
+  await p.click("#lote-volumen"); await pausa(150);
+  await escribir("#cemento-lab", "-5");
+  ok((await resultados(p)) === ESPERADO.inicial, "un número negativo no se acepta");
+  await escribir("#cemento-lab", "60");
+  ok((await resultados(p)) !== ESPERADO.inicial && (await p.$eval("#cemento-lab", (e) => e.getAttribute("aria-invalid"))) === "false", "un número válido sí cambia el cálculo");
+  await escribir("#cemento-lab", "50");
+  ok((await resultados(p)) === ESPERADO.inicial, "y al regresar a 50 vuelve al resultado inicial");
+  await escribir("#modulo-finura", "5");
+  ok((await p.$eval("#modulo-finura", (e) => e.getAttribute("aria-invalid"))) === "true", "el módulo de finura fuera de 2.0–3.5 se marca y no se usa");
+  await escribir("#modulo-finura", "2.5");
+
+  // ── Etiquetas (punto 5) y botones (punto 7) ──
+  const sinNombre = await p.evaluate(() => [...document.querySelectorAll("input, select")].filter((e) => !(e.labels && e.labels.length) && !e.getAttribute("aria-label")).map((e) => e.id || e.name || e.type));
+  ok(sinNombre.length === 0, "todos los campos tienen su etiqueta ligada (htmlFor/aria-label)" + (sinNombre.length ? ": faltan " + sinNombre.join(", ") : ""));
+  ok(await p.$eval("label[for=cemento-lab]", (l) => { l.click(); return document.activeElement.id === "cemento-lab"; }), "tocar la etiqueta enfoca su campo");
+  const pulsado = () => p.evaluate(() => [...document.querySelectorAll("[aria-pressed=true]")].map((b) => b.textContent.trim()).join(","));
+  ok((await pulsado()) === "Laboratorio,Tiempo", "los botones de alternar dicen cuál está activo (aria-pressed): " + (await pulsado()));
+  const iconos = await p.evaluate(() => [...document.querySelectorAll("svg")].filter((s) => !s.closest(".recharts-wrapper, .recharts-legend-wrapper")).map((s) => s.getAttribute("aria-hidden")));
+  ok(iconos.length > 0 && iconos.every((a) => a === "true"), `los ${iconos.length} íconos decorativos no los lee el lector de pantalla (aria-hidden)`);
+
+  // ── Lote de prueba como opciones excluyentes (punto 6) ──
+  const radios = await p.$$eval("input[type=radio][name=tipo-lote]", (rs) => rs.map((r) => r.value + (r.checked ? "*" : "")).join(","));
+  ok(radios === "volumen*,cubos,cilindros", "el lote es un grupo de tres opciones excluyentes: " + radios);
+  await p.click("#lote-cubos"); await pausa(150);
+  ok(await p.evaluate(() => !!document.querySelector("#num-probetas") && document.querySelectorAll("input[name=tipo-lote]:checked").length === 1), "elegir cubos muestra el número de probetas (y solo una opción queda marcada)");
+  await escribir("#num-probetas", "2.5");
+  ok((await p.$eval("#num-probetas", (e) => e.getAttribute("aria-invalid"))) === "true", "el número de probetas debe ser entero");
+  await escribir("#num-probetas", "6");
+  await p.click("#lote-volumen"); await pausa(150);
+  ok((await resultados(p)) === ESPERADO.inicial, "de vuelta al lote por volumen, todo da lo mismo que al principio");
+
   await p.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Obra").click());
   await pausa(200);
+  ok((await pulsado()) === "Obra,Tiempo", "al pasar a Obra, el botón activo cambia");
   for (const preset of ["1:2", "1:3", "1:4", "1:5", "1:6"]) {
     await p.evaluate((t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t).click(), preset);
     await pausa(150);
