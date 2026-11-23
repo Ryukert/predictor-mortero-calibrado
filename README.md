@@ -1,23 +1,46 @@
 # Predictor de mortero calibrado (NTC-DECM)
 
-Calculadora web de mortero calibrada con las NTC-DECM. Es una sola página, `index.html`
-(antes `predictor_de_mortero_calibrado-2.html`, en la raíz de VARC).
+Calculadora web de dosificación y resistencia de morteros, calibrada con las NTC-DECM.
 
 ## Cómo abrirla
 
-Doble clic en `index.html`, o con un servidor local:
+- **Doble clic en `index.html`**: funciona sin instalar nada y sin internet.
+- **En un servidor** (por ejemplo Vercel, o `python -m http.server 8080`): después de la primera visita también
+  funciona sin internet (modo sin conexión con `sw.js`) y se puede instalar como app en el celular.
 
-```bash
-python -m http.server 8080
+## Cómo está hecha
+
+Todo es del propio proyecto, sin CDN. Antes la página bajaba React, Recharts, Tailwind y Babel de CDN en cada visita
+y Babel compilaba el código en el navegador; con 4G lento tardaba 7.8 s en aparecer y no funcionaba sin internet.
+Ahora tarda unos 2 s y baja 173 KB (antes 964 KB), con el mismo resultado: las capturas de la versión anterior y de
+esta son idénticas píxel a píxel.
+
+```
+src/app.jsx              Código de la calculadora (React)
+src/estilos.css          Estilos (Tailwind) y formato de impresión en media carta
+src/index.html           Plantilla de la página
+herramientas/construir.mjs   Compila src/ → index.html, assets/app.js, assets/app.css y sw.js
+herramientas/verificar.mjs   Pruebas en Chrome sin ventana
+assets/                  Lo compilado (se sube al repositorio), el ícono y el registro del modo sin conexión
 ```
 
-y abrir http://localhost:8080.
+Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver `.npmrc`), Tailwind 3.4.17,
+esbuild 0.24.2. Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
 
-## Qué usa
+## Hacer un cambio
 
-Todo se carga desde CDN al abrir la página, así que necesita internet:
+```bash
+npm ci                 # una vez
+# editar src/app.jsx o src/estilos.css
+npm run construir      # genera index.html, assets/app.js, assets/app.css y sw.js
+npm run probar         # pruebas
+```
 
-- React 18 y ReactDOM (unpkg)
-- Babel standalone, que compila el JSX en el navegador
-- Recharts 2.1.9 y sus dependencias (prop-types, react-is)
-- Tailwind CSS (cdn.tailwindcss.com)
+**No se edita `index.html` ni `assets/app.*` a mano**: se generan desde `src/`. Lo compilado se sube junto con el
+cambio; si se olvida, `npm run probar` (y GitHub Actions) lo detecta.
+
+Las pruebas revisan que lo compilado corresponda a `src/`, que la página no pida nada fuera del propio sitio, que la
+mezcla inicial y los cinco presets de obra den exactamente lo mismo que la versión original, que funcione sin
+internet y abierta con doble clic. Corren en GitHub Actions en cada push.
+
+Ramas: `main` es lo publicado; los cambios se hacen en `feature/…` o `fix/…` desde `develop` y vuelven a ella.
