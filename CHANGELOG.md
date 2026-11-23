@@ -1,0 +1,71 @@
+# Cambios
+
+Registro de versiones del Predictor de mortero calibrado (NTC-DECM). Se sigue [versionado semántico](https://semver.org/lang/es/):
+
+- **Mayor** (2.0.0): cambios que rompen algo para quien ya usa la calculadora, por ejemplo resultados distintos con los mismos datos.
+- **Menor** (1.2.0): funciones o cambios visibles nuevos.
+- **Parche** (1.2.1): correcciones y documentación.
+
+Cada versión tiene su rama (`release/v1.4.0`) y su etiqueta (`v1.4.0`) en git, y se publica desde la rama `main`. El proceso está en `README.md`, sección «Ramas y versiones». Las versiones 1.0.0 a 1.3.0 se etiquetaron después, sobre los commits de `main` que las publicaron.
+
+En todas las versiones los resultados del cálculo son los mismos que los de la página original: las pruebas lo comprueban con la mezcla inicial y los cinco presets de obra.
+
+## [Sin publicar]
+
+## [1.4.0] · 23 de noviembre de 2026
+
+Tipografía institucional y registro de versiones.
+
+### Agregado
+
+- **Tipografía Montserrat**, la que recomienda el manual de identidad de la UAGro. Va guardada en el sitio (`assets/fuentes/montserrat.woff2`, 38 KB, variable y solo latín, de Fontsource 5.3.0 con licencia SIL OFL 1.1): sin Google Fonts y también se ve sin internet.
+- **Versionado**: este `CHANGELOG.md`, la versión en `package.json`, y ramas `release/vX.Y.Z` con etiquetas `vX.Y.Z` desde la 1.0.0.
+- Pruebas: la fuente carga del propio sitio y sin internet (34 en total).
+
+### Cambiado
+
+- El encabezado de «Dosificación» se acomoda en celular: con la fuente nueva, el selector Laboratorio/Obra pasa a la línea siguiente cuando no cabe.
+
+## [1.3.0] · 23 de noviembre de 2026
+
+Colores institucionales de la UAGro, del manual de identidad gráfica (policromía).
+
+### Cambiado
+
+- **Paleta oficial**: azul Conocimiento `#183262` / `#262853`, rojo Fuerza `#BC2132` / `#CC2229` y gris Autonomía `#808285` / `#434244`. Las escalas de Tailwind se arman alrededor de esos valores, y los colores fijos del código, la gráfica, el ícono y el manifiesto pasan a la paleta. Verde y ámbar no cambian: marcan la franja de la norma.
+- Acento rojo institucional bajo el título y en el reporte impreso.
+
+### Agregado
+
+- Prueba que comprueba los colores calculados en el navegador (32 en total).
+
+## [1.2.1] · 23 de noviembre de 2026
+
+### Documentación
+
+- Dirección pública del sitio en el README: https://predictor-mortero-calibrado.vercel.app
+
+## [1.2.0] · 23 de noviembre de 2026
+
+### Cambiado
+
+- Logotipos de la UAGro (izquierda) y la MIIDT (derecha) a cada lado del título y más grandes (112 px).
+- Primera paleta inspirada en la UAGro.
+
+## [1.1.0] · 23 de noviembre de 2026
+
+### Cambiado
+
+- **Sin CDN**: React 18.3.1, Recharts 2.1.9 y Tailwind 3.4.17 con versiones fijas y compilados en el proyecto (antes se bajaban en cada visita y Babel compilaba en el navegador). Carga en unos 2 s con 4G lento (antes 7.8 s) y baja 173 KB (antes 964 KB).
+- **Funciona sin internet**: con doble clic en `index.html` y, en un servidor, después de la primera visita (modo sin conexión con `sw.js`).
+- Campos: borrar o escribir algo inválido ya no cambia el cálculo y muestra un aviso; etiquetas y selección del lote de prueba (volumen, cubos ASTM C109, cilindros 50×100); mejoras de accesibilidad.
+
+### Agregado
+
+- Logotipos de la UAGro y la MIIDT en el encabezado y en el reporte impreso.
+- Publicación en Vercel con política de seguridad (CSP) y caché.
+- Pruebas en Chrome sin ventana y GitHub Actions en cada push.
+
+## [1.0.0] · 23 de noviembre de 2026
+
+Primera versión: la calculadora `predictor_de_mortero_calibrado-2.html` en su propia carpeta y repositorio.

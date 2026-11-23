@@ -1,6 +1,6 @@
 {
   "name": "predictor-mortero-calibrado",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Predictor de mortero calibrado (NTC-DECM): calculadora web que funciona sin internet",
   "scripts": {
