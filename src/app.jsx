@@ -314,7 +314,7 @@ const App = () => {
                     {/* Panel Izquierdo: Inputs Premium */}
                     <div className="lg:col-span-4 space-y-6">
                         <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
-                            <div className="flex items-center justify-between mb-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                                 <div className="flex items-center gap-2">
                                     <ScaleIcon className="text-blue-500" />
                                     <h2 className="text-lg font-bold text-slate-800">Dosificación</h2>

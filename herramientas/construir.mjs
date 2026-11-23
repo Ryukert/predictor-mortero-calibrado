@@ -17,7 +17,13 @@ const en = (...p) => path.join(RAIZ, ...p);
 // Huella sobre el contenido con saltos LF: igual en Windows (CRLF) y en GitHub (LF).
 const huella = (archivo) => createHash("sha256").update(fs.readFileSync(en(archivo), "utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 10);
 
-fs.mkdirSync(en("assets"), { recursive: true });
+fs.mkdirSync(en("assets", "fuentes"), { recursive: true });
+
+// Montserrat, la tipografía que recomienda el manual de identidad de la UAGro. Variable (un archivo para todos los
+// grosores), solo latín: cubre el español completo (á, ñ, ¿, ², ³…). Fontsource 5.3.0, licencia SIL OFL 1.1.
+const MONTSERRAT = en("node_modules", "@fontsource-variable", "montserrat");
+fs.copyFileSync(path.join(MONTSERRAT, "files", "montserrat-latin-wght-normal.woff2"), en("assets", "fuentes", "montserrat.woff2"));
+fs.copyFileSync(path.join(MONTSERRAT, "LICENSE"), en("assets", "fuentes", "montserrat-LICENCIA-OFL.txt"));
 
 await build({
   entryPoints: [en("src", "app.jsx")],
@@ -40,7 +46,7 @@ const js = huella("assets/app.js"), css = huella("assets/app.css");
 fs.writeFileSync(en("index.html"), fs.readFileSync(en("src", "index.html"), "utf8")
   .replace("__HUELLA_JS__", js).replace("__HUELLA_CSS__", css));
 
-const ARCHIVOS = ["./", "index.html", "assets/app.js?v=" + js, "assets/app.css?v=" + css, "assets/icono.svg", "assets/uagro.png", "assets/miidt.jpg", "assets/registro-sw.js", "manifest.webmanifest"];
+const ARCHIVOS = ["./", "index.html", "assets/app.js?v=" + js, "assets/app.css?v=" + css, "assets/icono.svg", "assets/fuentes/montserrat.woff2", "assets/uagro.png", "assets/miidt.jpg", "assets/registro-sw.js", "manifest.webmanifest"];
 fs.writeFileSync(en("sw.js"), `// Modo sin conexión. Archivo generado por herramientas/construir.mjs: no se edita a mano.
 // La primera visita guarda la página; después funciona sin internet. Con red, siempre se pide lo más nuevo.
 const CACHE = "mortero-${js}-${css}";
