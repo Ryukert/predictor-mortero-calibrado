@@ -1,0 +1,11 @@
+# Vercel publica la página tal cual (ya compilada en el repositorio): sin package.json no instala ni compila nada.
+package.json
+package-lock.json
+.npmrc
+node_modules
+src
+herramientas
+img
+tailwind.config.js
+.github
+README.md
