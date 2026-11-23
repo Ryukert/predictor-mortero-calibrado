@@ -65,6 +65,10 @@ try {
   ok(fuera.length === 0, "no pide nada fuera del propio sitio (sin CDN)" + (fuera.length ? ": " + fuera.slice(0, 3).join(", ") : ""));
   ok(await p.evaluate(() => document.querySelectorAll(".recharts-surface").length > 0), "la gráfica de Recharts se dibuja");
   ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
+  const logos = () => p.evaluate(() => [...document.querySelectorAll("header img")].map((i) => ({ src: i.getAttribute("src"), alt: i.alt, ok: i.complete && i.naturalWidth > 0, w: Math.round(i.getBoundingClientRect().width) })));
+  let lg = await logos();
+  ok(lg.length === 2 && lg.every((l) => l.ok && l.alt && l.w === 56) && /uagro/.test(lg[0].src) && /miidt/.test(lg[1].src),
+    "los logotipos de la UAGro y la MIIDT aparecen en el encabezado, con texto alternativo (" + lg.map((l) => l.src + " " + l.w + "px").join(", ") + ")");
   ok((await resultados(p)) === ESPERADO.inicial, "la mezcla inicial da lo mismo que la página original (" + (await resultados(p)) + ")");
   // ── Campos (punto 4): borrar o escribir algo inválido no cambia el cálculo ──
   const escribir = async (sel, texto) => { await p.click(sel, { clickCount: 3 }); await p.keyboard.press("Backspace"); if (texto) await p.type(sel, texto); await pausa(150); };
@@ -128,6 +132,8 @@ try {
   await p.reload({ waitUntil: "domcontentloaded" });
   const sinRed = await p.waitForSelector("h1", { timeout: 15000 }).then(() => true, () => false);
   ok(sinRed && (await resultados(p)) === ESPERADO.inicial, "sin internet, después de la primera visita, abre y calcula igual");
+  await pausa(300);
+  ok((await logos()).every((l) => l.ok), "y los logotipos también se ven sin internet");
   await p.setOfflineMode(false);
   await p.close();
 
