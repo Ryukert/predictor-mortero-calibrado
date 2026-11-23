@@ -1,20 +1,61 @@
 /* Predictor de mortero calibrado (NTC-DECM). Código fuente: herramientas/construir.mjs lo compila a assets/app.js.
    Antes iba dentro de index.html y lo compilaba Babel en el navegador en cada visita. */
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea, ReferenceDot, Legend } from 'recharts';
 
 
 // --- Iconos SVG puros (Emulando lucide-react para evitar problemas de CDN) ---
-const CalculatorIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="8" x2="8.01" y1="18" y2="18"/><line x1="12" x2="16" y1="18" y2="18"/></svg>;
-const PrinterIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>;
-const ScaleIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>;
-const DropletsIcon = ({ className }) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7 2.9 7 2.9s-2.29 6.16-2.29 6.16C3.57 10 3 11.09 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>;
-const HardHatIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6h0"/><path d="M14 6h0a6 6 0 0 1 6 6v3"/></svg>;
-const CalcSmallIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="8" x2="8.01" y1="18" y2="18"/><line x1="12" x2="16" y1="18" y2="18"/></svg>;
-const AlertIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>;
-const TrendingUpIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
-const BeakerIcon = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>;
+const CalculatorIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="8" x2="8.01" y1="18" y2="18"/><line x1="12" x2="16" y1="18" y2="18"/></svg>;
+const PrinterIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>;
+const ScaleIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>;
+const DropletsIcon = ({ className }) => <svg className={className} aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7 2.9 7 2.9s-2.29 6.16-2.29 6.16C3.57 10 3 11.09 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>;
+const HardHatIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v2z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6h0"/><path d="M14 6h0a6 6 0 0 1 6 6v3"/></svg>;
+const CalcSmallIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="8" x2="8.01" y1="18" y2="18"/><line x1="12" x2="16" y1="18" y2="18"/></svg>;
+const AlertIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>;
+const TrendingUpIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+const BeakerIcon = () => <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4.5 3h15"/><path d="M6 3v16a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V3"/><path d="M6 14h12"/></svg>;
+
+// --- Campo numérico ---
+// Antes cada campo hacía Number(e.target.value): al borrarlo para escribir otro número valía 0 y la resistencia caía a 0
+// mientras se escribía; también aceptaba negativos. Aquí el texto es del campo y el cálculo solo cambia con un número
+// válido dentro del rango; si el campo queda vacío o fuera de rango, el cálculo sigue con el último valor válido y el
+// campo se marca (aria-invalid y un aviso) hasta que se corrija. No se rellena solo al salir: el aviso desaparecía en ese
+// momento, lo de abajo subía y el clic que sacaba del campo caía en otro lugar. La etiqueta queda ligada (htmlFor).
+const CampoNumero = ({ id, etiqueta, valor, alCambiar, min = 0, max, paso, entero = false, claseEtiqueta, claseCampo }) => {
+    const [texto, setTexto] = useState(String(valor));
+    // Si el valor cambia desde fuera (un preset, cambiar de Laboratorio a Obra), el campo lo muestra.
+    useEffect(() => { if (Number(texto) !== valor) setTexto(String(valor)); }, [valor]); // eslint-disable-line react-hooks/exhaustive-deps
+    const valido = (t) => {
+        if (String(t).trim() === '') return false;
+        const n = Number(t);
+        return Number.isFinite(n) && n >= min && (max == null || n <= max) && (!entero || Number.isInteger(n));
+    };
+    const esValido = valido(texto);
+    const rango = max != null ? `entre ${min} y ${max}` : `de ${min} o más`;
+    return (
+        <div>
+            <label htmlFor={id} className={claseEtiqueta}>{etiqueta}</label>
+            <input
+                id={id} type="number" inputMode="decimal" min={min} max={max} step={paso}
+                value={texto}
+                aria-invalid={!esValido}
+                aria-describedby={esValido ? undefined : id + '-aviso'}
+                onChange={e => { setTexto(e.target.value); if (valido(e.target.value)) alCambiar(Number(e.target.value)); }}
+                className={claseCampo + (esValido ? '' : ' border-red-400 ring-1 ring-red-300')}
+            />
+            {!esValido && (
+                <p id={id + '-aviso'} className="text-xs text-red-600 mt-1">
+                    Escribe un número {entero ? 'entero ' : ''}{rango}. Mientras, se calcula con {valor}.
+                </p>
+            )}
+        </div>
+    );
+};
+
+const ETIQUETA = "block text-sm font-semibold text-slate-600 mb-1.5";
+const CAMPO = "w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium";
+const CAMPO_LOTE = "w-full px-4 py-2 bg-indigo-50 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-indigo-700";
 
 const App = () => {
     const [mode, setMode] = useState('lab'); // 'lab' o 'obra'
@@ -36,8 +77,10 @@ const App = () => {
 
     // Volumen deseado para lote de prueba de laboratorio
     const [targetVolumeM3, setTargetVolumeM3] = useState(0.01);
-    const [useAstmC109, setUseAstmC109] = useState(false);
-    const [useCylinder50x100, setUseCylinder50x100] = useState(false);
+    // Tipo de lote: una sola opción a la vez (antes eran dos casillas que se apagaban entre sí).
+    const [lote, setLote] = useState('volumen'); // 'volumen', 'cubos' (ASTM C109) o 'cilindros' (50x100 mm)
+    const useAstmC109 = lote === 'cubos';
+    const useCylinder50x100 = lote === 'cilindros';
     const [numSpecimens, setNumSpecimens] = useState(6);
 
     const KG_PER_BULTO = 50;
@@ -249,8 +292,8 @@ const App = () => {
                         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Predictor de Resistencia de Morteros</h1>
                         <p className="text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
                     </div>
-                    <button 
-                        onClick={() => window.print()} 
+                    <button type="button"
+                        onClick={() => window.print()}
                         className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
                     >
                         <PrinterIcon />
@@ -268,18 +311,19 @@ const App = () => {
                                     <ScaleIcon className="text-blue-500" />
                                     <h2 className="text-lg font-bold text-slate-800">Dosificación</h2>
                                 </div>
-                                <div className="flex bg-slate-100 rounded-lg p-1">
-                                    <button onClick={() => setMode('lab')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${mode === 'lab' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Laboratorio</button>
-                                    <button onClick={() => setMode('obra')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${mode === 'obra' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Obra</button>
+                                <div className="flex bg-slate-100 rounded-lg p-1" role="group" aria-label="Tipo de dosificación">
+                                    <button type="button" aria-pressed={mode === 'lab'} onClick={() => setMode('lab')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${mode === 'lab' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Laboratorio</button>
+                                    <button type="button" aria-pressed={mode === 'obra'} onClick={() => setMode('obra')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${mode === 'obra' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Obra</button>
                                 </div>
                             </div>
                             
                             {mode === 'obra' && (
                                 <div className="mb-5 pb-4 border-b border-slate-100">
-                                    <label className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Presets de Obra</label>
-                                    <div className="flex flex-wrap gap-2">
+                                    <p id="presets-titulo" className="block text-xs font-semibold text-slate-400 mb-2 uppercase tracking-wider">Presets de Obra</p>
+                                    <div className="flex flex-wrap gap-2" role="group" aria-labelledby="presets-titulo">
                                         {presets.map(p => (
-                                            <button key={p.label} onClick={() => applyPreset(p)} className="px-3 py-1.5 bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
+                                            <button type="button" key={p.label} onClick={() => applyPreset(p)}
+                                                aria-label={`Preset ${p.label}: ${p.bultos} bulto de cemento, ${p.arena} botes de arena y ${p.agua} de agua`} className="px-3 py-1.5 bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 text-sm font-bold rounded-lg border border-slate-200 transition-colors">
                                                 {p.label}
                                             </button>
                                         ))}
@@ -288,51 +332,19 @@ const App = () => {
                             )}
 
                             <div className="space-y-5">
-                                <div>
-                                    <label className="block text-sm font-semibold text-slate-600 mb-1.5">
-                                        {mode === 'lab' ? 'Cemento (kg)' : 'Cemento (Bultos 50kg)'}
-                                    </label>
-                                    <input 
-                                        type="number" min="0" step={mode === 'lab' ? "1" : "0.5"}
-                                        value={mode === 'lab' ? cementKg : cementBultos} 
-                                        onChange={e => mode === 'lab' ? setCementKg(Number(e.target.value)) : setCementBultos(Number(e.target.value))}
-                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-semibold text-slate-600 mb-1.5">
-                                        {mode === 'lab' ? 'Agua (Litros)' : 'Agua (Botes 19L)'}
-                                    </label>
-                                    <input 
-                                        type="number" min="0" step={mode === 'lab' ? "1" : "0.5"}
-                                        value={mode === 'lab' ? waterL : waterBotes} 
-                                        onChange={e => mode === 'lab' ? setWaterL(Number(e.target.value)) : setWaterBotes(Number(e.target.value))}
-                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-semibold text-slate-600 mb-1.5">
-                                        {mode === 'lab' ? 'Arena (kg)' : 'Arena (Botes 19L)'}
-                                    </label>
-                                    <input 
-                                        type="number" min="0" step={mode === 'lab' ? "1" : "0.5"}
-                                        value={mode === 'lab' ? sandKg : sandBotes} 
-                                        onChange={e => mode === 'lab' ? setSandKg(Number(e.target.value)) : setSandBotes(Number(e.target.value))}
-                                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium"
-                                    />
-                                </div>
+                                {/* key={mode}: al cambiar de Laboratorio a Obra cada campo empieza de nuevo con su valor */}
+                                <CampoNumero key={'c-' + mode} id={'cemento-' + mode} etiqueta={mode === 'lab' ? 'Cemento (kg)' : 'Cemento (Bultos 50kg)'}
+                                    valor={mode === 'lab' ? cementKg : cementBultos} alCambiar={mode === 'lab' ? setCementKg : setCementBultos}
+                                    paso={mode === 'lab' ? "1" : "0.5"} claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
+                                <CampoNumero key={'a-' + mode} id={'agua-' + mode} etiqueta={mode === 'lab' ? 'Agua (Litros)' : 'Agua (Botes 19L)'}
+                                    valor={mode === 'lab' ? waterL : waterBotes} alCambiar={mode === 'lab' ? setWaterL : setWaterBotes}
+                                    paso={mode === 'lab' ? "1" : "0.5"} claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
+                                <CampoNumero key={'ar-' + mode} id={'arena-' + mode} etiqueta={mode === 'lab' ? 'Arena (kg)' : 'Arena (Botes 19L)'}
+                                    valor={mode === 'lab' ? sandKg : sandBotes} alCambiar={mode === 'lab' ? setSandKg : setSandBotes}
+                                    paso={mode === 'lab' ? "1" : "0.5"} claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
                                 {mode === 'lab' && (
-                                    <div>
-                                        <label className="block text-sm font-semibold text-slate-600 mb-1.5">
-                                            Módulo de Finura (Arena)
-                                        </label>
-                                        <input 
-                                            type="number" min="2.0" max="3.5" step="0.1"
-                                            value={finenessModulus} 
-                                            onChange={e => setFinenessModulus(Number(e.target.value))}
-                                            className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium"
-                                        />
-                                    </div>
+                                    <CampoNumero id="modulo-finura" etiqueta="Módulo de Finura (Arena)" valor={finenessModulus} alCambiar={setFinenessModulus}
+                                        min={2} max={3.5} paso="0.1" claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
                                 )}
                             </div>
                         </div>
@@ -345,61 +357,31 @@ const App = () => {
                             </div>
                             <p className="text-xs text-slate-500 mb-4">Escala la dosificación para preparar muestras exactas según tu molde.</p>
                             
-                            <div className="mb-4 flex flex-col gap-2">
-                                <div className="flex items-center gap-2">
-                                    <input 
-                                        type="checkbox" 
-                                        id="astmCheckbox"
-                                        checked={useAstmC109} 
-                                        onChange={e => {
-                                            setUseAstmC109(e.target.checked);
-                                            if (e.target.checked) setUseCylinder50x100(false);
-                                        }}
-                                        className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 cursor-pointer"
-                                    />
-                                    <label htmlFor="astmCheckbox" className="text-sm font-semibold text-slate-700 cursor-pointer">
-                                        Norma ASTM C109 (Cubos 50x50 mm)
-                                    </label>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <input 
-                                        type="checkbox" 
-                                        id="cylinderCheckbox"
-                                        checked={useCylinder50x100} 
-                                        onChange={e => {
-                                            setUseCylinder50x100(e.target.checked);
-                                            if (e.target.checked) setUseAstmC109(false);
-                                        }}
-                                        className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 cursor-pointer"
-                                    />
-                                    <label htmlFor="cylinderCheckbox" className="text-sm font-semibold text-slate-700 cursor-pointer">
-                                        Cilindro de 50x100 mm
-                                    </label>
-                                </div>
-                            </div>
+                            <fieldset className="mb-4 flex flex-col gap-2">
+                                <legend className="sr-only">Tipo de lote de prueba</legend>
+                                {[['volumen', 'Por volumen (m³)'], ['cubos', 'Norma ASTM C109 (Cubos 50x50 mm)'], ['cilindros', 'Cilindro de 50x100 mm']].map(([valor, texto]) => (
+                                    <div key={valor} className="flex items-center gap-2">
+                                        <input
+                                            type="radio" name="tipo-lote" id={'lote-' + valor} value={valor}
+                                            checked={lote === valor} onChange={() => setLote(valor)}
+                                            className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500 cursor-pointer"
+                                        />
+                                        <label htmlFor={'lote-' + valor} className="text-sm font-semibold text-slate-700 cursor-pointer">{texto}</label>
+                                    </div>
+                                ))}
+                            </fieldset>
 
                             {(useAstmC109 || useCylinder50x100) ? (
                                 <div className="mb-5">
-                                    <label className="block text-sm font-semibold text-slate-600 mb-1.5">
-                                        Número de Probetas ({useAstmC109 ? 'Cubos' : 'Cilindros'})
-                                    </label>
-                                    <input 
-                                        type="number" min="1" step="1"
-                                        value={numSpecimens} 
-                                        onChange={e => setNumSpecimens(Number(e.target.value))}
-                                        className="w-full px-4 py-2 bg-indigo-50 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-indigo-700"
-                                    />
+                                    <CampoNumero key={'probetas-' + lote} id="num-probetas" etiqueta={`Número de Probetas (${useAstmC109 ? 'Cubos' : 'Cilindros'})`}
+                                        valor={numSpecimens} alCambiar={setNumSpecimens} min={1} max={60} entero paso="1"
+                                        claseEtiqueta={ETIQUETA} claseCampo={CAMPO_LOTE} />
                                     <p className="text-[10px] text-slate-400 mt-2 italic">* Se considera un 3% de desperdicio.</p>
                                 </div>
                             ) : (
                                 <div className="mb-5">
-                                    <label className="block text-sm font-semibold text-slate-600 mb-1.5">Volumen Requerido (m³)</label>
-                                    <input 
-                                        type="number" min="0.001" step="0.005"
-                                        value={targetVolumeM3} 
-                                        onChange={e => setTargetVolumeM3(Number(e.target.value))}
-                                        className="w-full px-4 py-2 bg-indigo-50 border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-bold text-indigo-700"
-                                    />
+                                    <CampoNumero id="volumen-lote" etiqueta="Volumen Requerido (m³)" valor={targetVolumeM3} alCambiar={setTargetVolumeM3}
+                                        min={0.001} paso="0.005" claseEtiqueta={ETIQUETA} claseCampo={CAMPO_LOTE} />
                                 </div>
                             )}
                             
@@ -454,7 +436,7 @@ const App = () => {
                                         <HardHatIcon className="text-blue-500" />
                                         <span className="text-sm font-semibold text-slate-500">Resistencia</span>
                                     </div>
-                                    <select value={selectedDay} onChange={(e) => setSelectedDay(Number(e.target.value))} className="text-xs border-b border-slate-200 text-blue-600 font-bold bg-transparent outline-none cursor-pointer">
+                                    <select aria-label="Edad de la resistencia" value={selectedDay} onChange={(e) => setSelectedDay(Number(e.target.value))} className="text-xs border-b border-slate-200 text-blue-600 font-bold bg-transparent outline-none cursor-pointer">
                                         <option value={7}>7 días</option>
                                         <option value={14}>14 días</option>
                                         <option value={28}>28 días</option>
@@ -489,10 +471,10 @@ const App = () => {
                                         {chartView === 'evolution' ? 'Curva de hidratación con franja normativa (Tipo II)' : (chartView === 'acCurve' ? 'Basado en la Ley de Abrams de mezclas de concreto/mortero' : 'Basado en nomogramas del IMCYC (Flujo 102%-130%)')}
                                     </p>
                                 </div>
-                                <div className="flex bg-slate-100 rounded-lg p-1">
-                                    <button onClick={() => setChartView('evolution')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'evolution' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Tiempo</button>
-                                    <button onClick={() => setChartView('acCurve')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'acCurve' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Curva A/C</button>
-                                    <button onClick={() => setChartView('mf')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'mf' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>MF</button>
+                                <div className="flex bg-slate-100 rounded-lg p-1" role="group" aria-label="Gráfica a mostrar">
+                                    <button type="button" aria-pressed={chartView === 'evolution'} onClick={() => setChartView('evolution')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'evolution' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Tiempo</button>
+                                    <button type="button" aria-pressed={chartView === 'acCurve'} onClick={() => setChartView('acCurve')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'acCurve' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Curva A/C</button>
+                                    <button type="button" aria-pressed={chartView === 'mf'} onClick={() => setChartView('mf')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'mf' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>MF</button>
                                 </div>
                             </div>
                             
