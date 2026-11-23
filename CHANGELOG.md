@@ -12,6 +12,10 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.5.1] · 23 de noviembre de 2026
+
+Fondo de pantalla vertical en celular.
+
 ### Corregido
 
 - **Fondo en celular**: en pantalla vertical solo se veía el centro oscuro de la imagen. Ahora va un recorte vertical del lado izquierdo (prensa, gráfica de resistencia, cubeta y arena) a resolución completa (470×941, 28 KB), anclado abajo para que la arena siempre se vea.
