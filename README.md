@@ -49,7 +49,7 @@ internet y abierta con doble clic. Corren en GitHub Actions en cada push.
 
 ## Ramas y versiones
 
-Versión actual: **1.5.0**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+Versión actual: **1.5.1**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
 
 | Rama | Para qué |
 | --- | --- |
