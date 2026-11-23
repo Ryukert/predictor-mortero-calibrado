@@ -292,6 +292,11 @@ const App = () => {
                         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Predictor de Resistencia de Morteros</h1>
                         <p className="text-sm text-slate-500 font-medium">Análisis volumétrico y Calibración NTC-DECM (Suárez-Salazar / Plazola)</p>
                     </div>
+                    {/* Logotipos (assets/; originales en img/). Ancho y alto fijos: la página no salta al cargarlos. */}
+                    <div className="flex items-center gap-3">
+                        <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="56" height="56" className="w-14 h-14" />
+                        <img src="assets/miidt.jpg" alt="Maestría en Ingeniería para la Innovación y Desarrollo Tecnológico (MIIDT)" width="56" height="56" className="w-14 h-14 rounded-full" />
+                    </div>
                     <button type="button"
                         onClick={() => window.print()}
                         className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold rounded-xl shadow-sm transition-all"
@@ -606,7 +611,11 @@ const App = () => {
                         <h2 className="text-lg font-bold uppercase">Reporte de Dosificación</h2>
                         <p className="text-xs text-gray-600">Normativa NTC-DECM (Morteros)</p>
                     </div>
-                    <div className="text-right">
+                    <div className="text-right flex flex-col items-end gap-1">
+                        <div className="flex items-center gap-1.5">
+                            <img src="assets/uagro.png" alt="Universidad Autónoma de Guerrero" width="32" height="32" className="w-8 h-8" />
+                            <img src="assets/miidt.jpg" alt="MIIDT" width="32" height="32" className="w-8 h-8 rounded-full" />
+                        </div>
                         <p className="text-[10px] font-bold">Fecha: {new Date().toLocaleDateString()}</p>
                     </div>
                 </div>
