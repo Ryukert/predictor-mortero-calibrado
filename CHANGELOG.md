@@ -12,6 +12,23 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.6.0] · 27 de noviembre de 2026
+
+Vacíos de la arena, cruce por la cantidad de agua requerida y estadística de la resistencia (desviación estándar e intervalos de confianza hasta el 95 %). Con los mismos datos, la resistencia, la relación a/c, el rendimiento y el lote de prueba no cambian.
+
+### Agregado
+
+- **Propiedades de la arena**: densidad relativa (Gs, antes fija en 2.65) y peso volumétrico seco compactado (P.V.S.C., 1600 kg/m³ por defecto), en Laboratorio y en Obra.
+- **Relación de vacíos**: contenido de vacíos n = 1 − P.V.S.C./(Gs·1000), relación de vacíos e = n/(1 − n), vacíos de la revoltura y la relación pasta/vacíos.
+- **Cruce por la cantidad de agua requerida** (gráfica «Agua» y panel): agua mínima para que la pasta llene los vacíos y agua máxima para que la resistencia de diseño llegue a Tipo II (fj* ≥ 75) o Tipo I (fj* ≥ 125); avisa si la mezcla lleva agua de más o de menos. En Obra también en botes.
+- **Desviación estándar e intervalos de confianza** al 80, 85, 90 y 95 %: fj* = f̄/(1 + 2.5c) de NTC-Mampostería §2.5.1 (c = 0.20 en obra, 0.10 industrializado), f̄ − z·σ e intervalo de la media con t de Student. Acepta resultados de ensaye a 28 días para usar su desviación estándar real.
+- El reporte impreso incluye vacíos, agua requerida y estadística.
+- `src/calculos.mjs`: los cálculos separados de la interfaz. Pruebas: 50 en total.
+
+### Quitado
+
+- **Módulo de finura (MF)**: el campo y la gráfica «Contenido de Cemento vs MF». No intervenía en la resistencia calculada.
+
 ## [1.5.1] · 23 de noviembre de 2026
 
 Fondo de pantalla vertical en celular.

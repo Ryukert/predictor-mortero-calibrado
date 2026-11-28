@@ -22,6 +22,19 @@ execFileSync(process.execPath, [path.join(RAIZ, "herramientas", "construir.mjs")
 const cambiados = GENERADOS.filter((f, i) => leer(f) !== antes[i]);
 ok(cambiados.length === 0, "lo compilado corresponde a src/" + (cambiados.length ? " — estaba atrasado: " + cambiados.join(", ") + " (ya se regeneró; súbelo)" : ""));
 
+// ── Cálculos (src/calculos.mjs) contra valores de tablas ──
+const C = await import(pathToFileURL(path.join(RAIZ, "src", "calculos.mjs")).href);
+const casi = (a, b, tol = 5e-4) => Math.abs(a - b) <= tol;
+ok(casi(C.cuantilT(0.975, 8), 2.306) && casi(C.cuantilT(0.95, 2), 2.92) && casi(C.cuantilT(0.975, 2), 4.303) && casi(C.cuantilT(0.9, 30), 1.3104),
+  "t de Student igual que las tablas: t(0.975; 8) = 2.306, t(0.95; 2) = 2.920, t(0.975; 2) = 4.303, t(0.90; 30) = 1.310");
+ok(C.NIVELES.map((n) => C.cuantilNormal(n).toFixed(3)).join(" ") === "0.842 1.036 1.282 1.645", "z normal al 80, 85, 90 y 95 %: 0.842, 1.036, 1.282, 1.645");
+ok(casi(C.resistenciaDiseno(150, 0.2), 100) && casi(C.mediaRequerida(75, 0.2), 112.5) && C.tipoMortero(124.9) === "Tipo II" && C.tipoMortero(125) === "Tipo I" && C.tipoMortero(74.9) === "No cumple",
+  "NTC-Mampostería ec. 2.5.1: fj* = f̄/(1 + 2.5c) y la clasificación Tipo I ≥ 125, Tipo II ≥ 75");
+const mz = { cemento: 50, arena: 114, gs: 2.65 };
+const w2 = C.aguaParaResistencia(mz, 112.5);
+ok(casi(C.resistencia28({ ...mz, agua: w2 }), 112.5, 1e-6) && C.aguaParaResistencia({ cemento: 1, arena: 500, gs: 2.65 }, 112.5) === null,
+  "el agua máxima cae justo en la resistencia buscada, y es null cuando ninguna cantidad de agua la alcanza");
+
 // ── Servidor local con los archivos del proyecto ──
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const srv = http.createServer((q, r) => {
@@ -116,12 +129,41 @@ try {
   ok((await resultados(p)) !== ESPERADO.inicial && (await p.$eval("#cemento-lab", (e) => e.getAttribute("aria-invalid"))) === "false", "un número válido sí cambia el cálculo");
   await escribir("#cemento-lab", "50");
   ok((await resultados(p)) === ESPERADO.inicial, "y al regresar a 50 vuelve al resultado inicial");
-  await escribir("#modulo-finura", "5");
-  ok((await p.$eval("#modulo-finura", (e) => e.getAttribute("aria-invalid"))) === "true", "el módulo de finura fuera de 2.0–3.5 se marca y no se usa");
-  await escribir("#modulo-finura", "2.5");
+  // ── Módulo de finura retirado; vacíos, agua requerida y estadística (versión 1.6.0) ──
+  ok(await p.evaluate(() => !document.querySelector("#modulo-finura") && ![...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "MF")),
+    "el módulo de finura ya no está (ni el campo ni la gráfica MF)");
+  const texto = (sel) => p.$eval(sel, (e) => e.textContent.trim());
+  const vac = [await texto("#vacios-contenido"), await texto("#vacios-relacion"), await texto("#vacios-pasta")].join(" | ");
+  ok(vac === "39.6 % | 0.656 | 2.01", "vacíos de la arena con Gs 2.65 y P.V.S.C. 1600: n = 39.6 %, e = 0.656, pasta/vacíos = 2.01 (" + vac + ")");
+  const ag = [await texto("#agua-minima"), await texto("#agua-tipo2"), await texto("#agua-tipo1"), await texto("#agua-actual")].join(" | ");
+  ok(ag === "10.3 L | 49.4 L | 34.4 L | 38.0 L" && /dentro de la ventana/.test(await texto("#agua-estado")),
+    "cruce por agua requerida: mínima 10.3 L (llena vacíos), máxima 49.4 L (Tipo II) y 34.4 L (Tipo I); 38 L está dentro (" + ag + ")");
+  const fila95 = () => p.evaluate(() => [...[...document.querySelectorAll("#tabla-confianza tbody tr")].pop().cells].map((c) => c.textContent.trim()).join(" "));
+  const est = () => p.evaluate(() => ["est-media", "est-desviacion", "est-cv", "est-fj"].map((i) => document.getElementById(i).textContent).join(" | "));
+  ok((await est()) === "163.8 | 32.8 | 20.0 | 109.2" && (await fila95()) === "95 % 1.645 109.9 2.306 138.6 – 188.9",
+    "desviación estándar del modelo σ = 0.20·f̄ = 32.8, fj* = 109.2 y al 95 %: f̄ − 1.645σ = 109.9, media 138.6–188.9 con t(8) = 2.306 (" + (await fila95()) + ")");
+  ok((await p.$$eval("#tabla-confianza tbody tr th", (ths) => ths.map((t) => t.textContent).join(","))) === "80 %,85 %,90 %,95 %", "los intervalos de confianza se revisan al 80, 85, 90 y 95 %");
+  await p.type("#ensayes", "110, 120, 130"); await pausa(150);
+  ok((await est()) === "120.0 | 10.0 | 8.3 | 80.0" && (await fila95()) === "95 % 1.645 103.6 4.303 95.2 – 144.8",
+    "con ensayes 110, 120, 130: σ = 10.0, CV 8.3 %, fj* = 80.0 y al 95 % la media va de 95.2 a 144.8 con t(2) = 4.303 (" + (await fila95()) + ")");
+  await p.type("#ensayes", ", abc"); await pausa(150);
+  ok((await p.$eval("#ensayes", (e) => e.getAttribute("aria-invalid"))) === "true" && (await est()) === "120.0 | 10.0 | 8.3 | 80.0", "un ensaye que no es número se marca y no se toma en cuenta");
+  await p.focus("#ensayes");
+  await p.keyboard.down("Control"); await p.keyboard.press("KeyA"); await p.keyboard.up("Control"); await p.keyboard.press("Backspace"); await pausa(150);
+  ok((await p.$eval("#ensayes", (e) => e.value)) === "" && (await est()) === "163.8 | 32.8 | 20.0 | 109.2", "al borrar los ensayes vuelve a la predicción del modelo");
+  await p.click("#elaboracion-industrial"); await pausa(150);
+  ok(/^163\.8 \| 16\.4 \| 10\.0 \| 131\.0$/.test(await est()) && /fj\* \(Tipo I\)/.test(await p.evaluate(() => document.getElementById("est-fj").closest("div").textContent)),
+    "industrializado (c = 0.10): σ = 16.4 y fj* = 131.0, Tipo I (" + (await est()) + ")");
+  await p.click("#elaboracion-obra"); await pausa(150);
+  await escribir("#pvsc-arena", "2000");
+  ok((await texto("#vacios-contenido")) === "24.5 %" && (await resultados(p)) === ESPERADO.inicial, "el peso volumétrico compactado cambia los vacíos, no la resistencia");
+  await escribir("#pvsc-arena", "1600");
+  await escribir("#densidad-arena", "4");
+  ok((await p.$eval("#densidad-arena", (e) => e.getAttribute("aria-invalid"))) === "true" && (await resultados(p)) === ESPERADO.inicial, "una densidad de arena fuera de 2.0–3.2 se marca y no se usa");
+  await escribir("#densidad-arena", "2.65");
 
   // ── Etiquetas (punto 5) y botones (punto 7) ──
-  const sinNombre = await p.evaluate(() => [...document.querySelectorAll("input, select")].filter((e) => !(e.labels && e.labels.length) && !e.getAttribute("aria-label")).map((e) => e.id || e.name || e.type));
+  const sinNombre = await p.evaluate(() => [...document.querySelectorAll("input, select, textarea")].filter((e) => !(e.labels && e.labels.length) && !e.getAttribute("aria-label")).map((e) => e.id || e.name || e.type));
   ok(sinNombre.length === 0, "todos los campos tienen su etiqueta ligada (htmlFor/aria-label)" + (sinNombre.length ? ": faltan " + sinNombre.join(", ") : ""));
   ok(await p.$eval("label[for=cemento-lab]", (l) => { l.click(); return document.activeElement.id === "cemento-lab"; }), "tocar la etiqueta enfoca su campo");
   const pulsado = () => p.evaluate(() => [...document.querySelectorAll("[aria-pressed=true]")].map((b) => b.textContent.trim()).join(","));
@@ -149,7 +191,7 @@ try {
     const r = await resultados(p);
     ok(r === ESPERADO[preset], `preset ${preset}: igual que la original (${r})`);
   }
-  for (const vista of ["Curva A/C", "MF", "Tiempo"]) {
+  for (const vista of ["Curva A/C", "Agua", "Tiempo"]) {
     await p.evaluate((t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t).click(), vista);
     await pausa(200);
   }

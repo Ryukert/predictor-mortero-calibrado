@@ -10,6 +10,22 @@ Calculadora web de dosificación y resistencia de morteros, calibrada con las NT
 - **En un servidor** (por ejemplo Vercel, o `python -m http.server 8080`): después de la primera visita también
   funciona sin internet (modo sin conexión con `sw.js`) y se puede instalar como app en el celular.
 
+## Qué calcula
+
+- **Resistencia a 7, 14 y 28 días**, relación a/c, rendimiento y lote de prueba (modelo calibrado Suárez-Salazar / Plazola).
+- **Relación de vacíos de la arena** a partir de su densidad relativa (Gs) y su peso volumétrico seco compactado
+  (P.V.S.C.): contenido de vacíos n = 1 − P.V.S.C./(Gs·1000), relación de vacíos e = n/(1 − n), y si la pasta
+  alcanza a llenar esos vacíos (pasta/vacíos ≥ 1).
+- **Cruce por la cantidad de agua requerida** (gráfica «Agua»): con el mismo cemento y arena, el agua mínima con la
+  que la pasta llena los vacíos y la máxima con la que la resistencia de diseño todavía llega a Tipo II (75) o
+  Tipo I (125). El agua de la mezcla debe quedar entre las dos (NTC-Mampostería §2.5.3 d: la mínima que sea trabajable).
+- **Desviación estándar e intervalos de confianza al 80, 85, 90 y 95 %**: resistencia de diseño
+  fj* = f̄/(1 + 2.5c) (NTC-Mampostería §2.5.1, c = 0.20 en obra, 0.10 industrializado), valor característico
+  f̄ − z·σ e intervalo de la media f̄ ± t·σ/√n (t de Student). Sin ensayes usa σ = c·f̄ y n = 9 cubos (mínimo de
+  la NTC); con 3 o más resultados de ensaye usa su media y su desviación estándar.
+
+El módulo de finura (MF) y su gráfica se quitaron en la 1.6.0.
+
 ## Cómo está hecha
 
 Todo es del propio proyecto, sin CDN. Antes la página bajaba React, Recharts, Tailwind y Babel de CDN en cada visita
@@ -19,6 +35,7 @@ esta son idénticas píxel a píxel.
 
 ```
 src/app.jsx              Código de la calculadora (React)
+src/calculos.mjs         Cálculos sin React: volúmenes, vacíos, agua requerida y estadística (las pruebas los llaman directo)
 src/estilos.css          Estilos (Tailwind) y formato de impresión en media carta
 src/index.html           Plantilla de la página
 herramientas/construir.mjs   Compila src/ → index.html, assets/app.js, assets/app.css y sw.js
@@ -44,12 +61,12 @@ npm run probar         # pruebas
 cambio; si se olvida, `npm run probar` (y GitHub Actions) lo detecta.
 
 Las pruebas revisan que lo compilado corresponda a `src/`, que la página no pida nada fuera del propio sitio, que la
-mezcla inicial y los cinco presets de obra den exactamente lo mismo que la versión original, que funcione sin
-internet y abierta con doble clic. Corren en GitHub Actions en cada push.
+mezcla inicial y los cinco presets de obra den exactamente lo mismo que la versión original, que los vacíos, el agua
+requerida, la t de Student y los intervalos den lo esperado, que funcione sin internet y abierta con doble clic. Corren en GitHub Actions en cada push.
 
 ## Ramas y versiones
 
-Versión actual: **1.5.1**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+Versión actual: **1.6.0**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
 
 | Rama | Para qué |
 | --- | --- |

@@ -3,6 +3,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceArea, ReferenceDot, Legend } from 'recharts';
+import {
+    volumenes, resistencia28, vaciosArena, aguaLlenaVacios, aguaParaResistencia, resistenciaDiseno, mediaRequerida,
+    tipoMortero, estadisticos, leerEnsayes, intervalos, FJ_TIPO_I, FJ_TIPO_II, PROBETAS_NTC
+} from './calculos.mjs';
 
 
 // --- Iconos SVG puros (Emulando lucide-react para evitar problemas de CDN) ---
@@ -60,7 +64,7 @@ const CAMPO_LOTE = "w-full px-4 py-2 bg-indigo-50 border border-indigo-200 round
 const App = () => {
     const [mode, setMode] = useState('lab'); // 'lab' o 'obra'
     const [selectedDay, setSelectedDay] = useState(28);
-    const [chartView, setChartView] = useState('evolution'); // 'evolution', 'acCurve' o 'mf'
+    const [chartView, setChartView] = useState('evolution'); // 'evolution', 'acCurve' o 'agua'
     
     // Entradas de Laboratorio (kg / Litros)
     const [cementKg, setCementKg] = useState(50);
@@ -72,8 +76,15 @@ const App = () => {
     const [waterBotes, setWaterBotes] = useState(2.0);
     const [sandBotes, setSandBotes] = useState(4.0);
 
-    // Módulo de Finura
-    const [finenessModulus, setFinenessModulus] = useState(2.5);
+    // Propiedades de la arena (sustituyen al módulo de finura): densidad relativa y peso volumétrico seco compactado.
+    // Con Gs = 2.65 el cálculo da lo mismo que la página original.
+    const [gsArena, setGsArena] = useState(2.65);
+    const [pvscArena, setPvscArena] = useState(1600);
+
+    // Estadística (NTC-Mampostería §2.5.1): coeficiente de variación según cómo se elabora el mortero y,
+    // si los hay, resultados de ensaye a 28 días para calcular la desviación estándar real.
+    const [elaboracion, setElaboracion] = useState('obra'); // 'obra' (c = 0.20) o 'industrial' (c = 0.10)
+    const [ensayesTexto, setEnsayesTexto] = useState('');
 
     // Volumen deseado para lote de prueba de laboratorio
     const [targetVolumeM3, setTargetVolumeM3] = useState(0.01);
@@ -106,21 +117,15 @@ const App = () => {
         setWaterBotes(preset.agua);
     };
 
-    const { kpis, chartData, acCurveData, mfChartData, feedback, usageRecommendation } = useMemo(() => {
-        const vCement = actualCement > 0 ? actualCement / 3.15 : 0;
-        const vSand = actualSand > 0 ? actualSand / 2.65 : 0;
-        const vWater = actualWater;
-        const vAir = (vCement + vSand + vWater) * 0.03;
-        
-        const yieldVol = vCement + vSand + vWater + vAir;
+    const coefVariacion = elaboracion === 'industrial' ? 0.10 : 0.20;
+    const ensayes = useMemo(() => leerEnsayes(ensayesTexto), [ensayesTexto]);
+
+    const { kpis, chartData, acCurveData, aguaChartData, agua, vacios, estadistica, feedback, usageRecommendation } = useMemo(() => {
+        const mezcla = { cemento: actualCement, agua: actualWater, arena: actualSand, gs: gsArena };
+        const { rendimiento: yieldVol, pasta: pasteVol } = volumenes(mezcla);
         const wcRatio = actualCement > 0 ? actualWater / actualCement : 0;
+        const fc28 = resistencia28(mezcla);
 
-        const ratioSandCement = actualCement > 0 ? actualSand / actualCement : 0;
-        const alphaField = Math.max(0.3, 1.25 - (0.22 * ratioSandCement)); 
-
-        const pasteVol = vCement + vWater + vAir;
-        let fc28 = pasteVol > 0 ? 2800 * Math.pow(vCement / pasteVol, 2) * alphaField : 0;
-        
         const fc7 = fc28 * 0.778;
         const fc14 = fc28 * 0.898;
 
@@ -167,56 +172,51 @@ const App = () => {
             });
         }
 
-        // --- Generación de Curvas Módulo de Finura ---
-        const mfTable = [
-            { mf: 2.0, pts: [ [100,5], [200,30], [300,90], [400,175], [500,280], [600,400], [700,530] ] },
-            { mf: 2.5, pts: [ [100,2], [200,20], [300,70], [400,140], [500,240], [600,350], [700,470] ] },
-            { mf: 3.0, pts: [ [100,0], [200,10], [300,50], [400,110], [500,200], [600,310], [700,430] ] },
-            { mf: 3.5, pts: [ [100,0], [200,5],  [300,35], [400,80],  [500,150], [600,240], [700,350] ] }
-        ];
-
-        const getFcFromCurve = (c, curvePts) => {
-            if (c <= curvePts[0][0]) return curvePts[0][1];
-            if (c >= curvePts[curvePts.length-1][0]) return curvePts[curvePts.length-1][1];
-            for (let i=0; i<curvePts.length-1; i++) {
-                if (c >= curvePts[i][0] && c <= curvePts[i+1][0]) {
-                    const t = (c - curvePts[i][0]) / (curvePts[i+1][0] - curvePts[i][0]);
-                    return curvePts[i][1] + t * (curvePts[i+1][1] - curvePts[i][1]);
-                }
-            }
-            return 0;
+        // --- Vacíos de la arena (densidad relativa y peso volumétrico seco compactado) ---
+        const v = vaciosArena({ gs: gsArena, pvsc: pvscArena });
+        const llenado = aguaLlenaVacios({ cemento: actualCement, arena: actualSand, gs: gsArena, pvsc: pvscArena });
+        const vacios = {
+            valido: v.valido,
+            contenido: v.contenido * 100,                       // %
+            relacion: v.relacion,                               // e = Vv / Vs
+            volumenVacios: llenado.volumenVacios,               // L en la revoltura
+            pasta: pasteVol,                                    // L
+            pastaEntreVacios: llenado.volumenVacios > 0 ? pasteVol / llenado.volumenVacios : 0
         };
 
-        const getInterpolatedFc = (c, mfValue) => {
-            let clampedMf = Math.max(2.0, Math.min(3.5, mfValue));
-            let lower = mfTable[0], upper = mfTable[0];
-            for (let i=0; i<mfTable.length-1; i++) {
-                if (clampedMf >= mfTable[i].mf && clampedMf <= mfTable[i+1].mf) {
-                    lower = mfTable[i];
-                    upper = mfTable[i+1];
-                    break;
-                }
-            }
-            const fcLower = getFcFromCurve(c, lower.pts);
-            const fcUpper = getFcFromCurve(c, upper.pts);
-            if (lower.mf === upper.mf) return fcLower;
-            const t = (clampedMf - lower.mf) / (upper.mf - lower.mf);
-            return fcLower + t * (fcUpper - fcLower);
-        };
+        // --- Cruce por la cantidad de agua requerida ---
+        // Mínimo: el agua con la que la pasta apenas llena los vacíos de la arena compactada.
+        // Máximo: el agua con la que la resistencia de diseño fj* = f̄/(1 + 2.5c) todavía llega a 75 (Tipo II) o 125 (Tipo I).
+        const aguaMin = llenado.valido ? llenado.agua : null;
+        const aguaTipoII = aguaParaResistencia(mezcla, mediaRequerida(FJ_TIPO_II, coefVariacion));
+        const aguaTipoI = aguaParaResistencia(mezcla, mediaRequerida(FJ_TIPO_I, coefVariacion));
+        let estadoAgua;
+        if (aguaTipoII == null) estadoAgua = { tipo: 'red', texto: 'Ni con muy poca agua se llega a Tipo II: aumenta el cemento o reduce la arena.' };
+        else if (aguaMin != null && aguaMin > aguaTipoII) estadoAgua = { tipo: 'red', texto: 'El agua que llena los vacíos ya baja la resistencia de Tipo II: no hay ventana, aumenta el cemento.' };
+        else if (actualWater > aguaTipoII) estadoAgua = { tipo: 'red', texto: `Exceso de agua: para Tipo II usa como máximo ${aguaTipoII.toFixed(1)} L.` };
+        else if (aguaMin != null && actualWater < aguaMin) estadoAgua = { tipo: 'yellow', texto: `La pasta no llena los vacíos de la arena: hacen falta al menos ${aguaMin.toFixed(1)} L.` };
+        else estadoAgua = { tipo: 'green', texto: 'El agua está dentro de la ventana: llena los vacíos y conserva la resistencia de diseño.' };
 
-        const mfChartData = [];
-        for (let c = 100; c <= 700; c += 25) {
-            mfChartData.push({
-                cement: c,
-                mf20: getInterpolatedFc(c, 2.0),
-                mf25: getInterpolatedFc(c, 2.5),
-                mf30: getInterpolatedFc(c, 3.0),
-                mf35: getInterpolatedFc(c, 3.5),
-                userMf: getInterpolatedFc(c, finenessModulus)
-            });
+        const topeAgua = Math.max(10, Math.ceil(Math.max(actualWater, aguaTipoII || 0, aguaMin || 0) * 1.5 / 5) * 5);
+        const aguaChartData = [];
+        for (let i = 0; i <= 40; i++) {
+            const w = topeAgua * i / 40;
+            const media = resistencia28({ ...mezcla, agua: w });
+            aguaChartData.push({ agua: parseFloat(w.toFixed(2)), media: parseFloat(media.toFixed(1)), diseno: parseFloat(resistenciaDiseno(media, coefVariacion).toFixed(1)) });
         }
-        
-        const cementM3 = yieldVol > 0 ? actualCement * (1000 / yieldVol) : 0;
+
+        // --- Desviación estándar e intervalos de confianza (hasta 95 %) ---
+        // Con 3 o más resultados de ensaye se usan su media y su desviación estándar; si no, la predicción del modelo
+        // con σ = c·f̄ y n = 9 probetas (el mínimo de la NTC).
+        const conEnsayes = ensayes.valores.length >= 3;
+        const est = conEnsayes ? estadisticos(ensayes.valores) : { n: PROBETAS_NTC, media: fc28, desviacion: coefVariacion * fc28, cv: coefVariacion };
+        const fjDiseno = resistenciaDiseno(est.media, coefVariacion);
+        const estadistica = {
+            fuente: conEnsayes ? 'ensayes' : 'modelo',
+            n: est.n, media: est.media, desviacion: est.desviacion, cv: est.cv,
+            fjDiseno, tipo: tipoMortero(fjDiseno),
+            niveles: intervalos(est)
+        };
 
         return {
             kpis: {
@@ -227,16 +227,22 @@ const App = () => {
                 currentStrength: parseFloat(currentStrength.toFixed(1)),
                 yieldVol: parseFloat(yieldVol.toFixed(1)),
                 area10mm: parseFloat(area10mm.toFixed(1)),
-                area15mm: parseFloat(area15mm.toFixed(1)),
-                cementM3: parseFloat(cementM3.toFixed(1))
+                area15mm: parseFloat(area15mm.toFixed(1))
             },
             chartData: data,
             acCurveData: acCurveData,
-            mfChartData: mfChartData,
+            aguaChartData,
+            agua: { actual: actualWater, minimo: aguaMin, tipoII: aguaTipoII, tipoI: aguaTipoI, estado: estadoAgua },
+            vacios,
+            estadistica,
             feedback: msg,
             usageRecommendation
         };
-    }, [actualCement, actualWater, actualSand, selectedDay, finenessModulus]);
+    }, [actualCement, actualWater, actualSand, selectedDay, gsArena, pvscArena, coefVariacion, ensayes]);
+
+    // Litros de agua expresados también en botes de 19 L cuando se trabaja en obra.
+    const litros = (l) => l == null ? '—' : `${l.toFixed(1)} L` + (mode === 'obra' ? ` (${(l / L_PER_BOTE_AGUA).toFixed(2)} botes)` : '');
+    const kgf = (x) => Number.isFinite(x) ? x.toFixed(1) : '—';
 
     const CustomTooltip = ({ active, payload, label }) => {
         if (active && payload && payload.length) {
@@ -350,9 +356,17 @@ const App = () => {
                                 <CampoNumero key={'ar-' + mode} id={'arena-' + mode} etiqueta={mode === 'lab' ? 'Arena (kg)' : 'Arena (Botes 19L)'}
                                     valor={mode === 'lab' ? sandKg : sandBotes} alCambiar={mode === 'lab' ? setSandKg : setSandBotes}
                                     paso={mode === 'lab' ? "1" : "0.5"} claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
-                                {mode === 'lab' && (
-                                    <CampoNumero id="modulo-finura" etiqueta="Módulo de Finura (Arena)" valor={finenessModulus} alCambiar={setFinenessModulus}
-                                        min={2} max={3.5} paso="0.1" claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
+                            </div>
+
+                            {/* Propiedades de la arena: sirven para los vacíos y el agua requerida (sustituyen al módulo de finura) */}
+                            <div className="mt-5 pt-4 border-t border-slate-100 space-y-5">
+                                <p className="block text-xs font-semibold text-slate-400 uppercase tracking-wider">Propiedades de la arena</p>
+                                <CampoNumero id="densidad-arena" etiqueta="Densidad relativa (Gs)" valor={gsArena} alCambiar={setGsArena}
+                                    min={2} max={3.2} paso="0.01" claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
+                                <CampoNumero id="pvsc-arena" etiqueta="Peso volumétrico seco compactado (kg/m³)" valor={pvscArena} alCambiar={setPvscArena}
+                                    min={1000} max={2400} paso="10" claseEtiqueta={ETIQUETA} claseCampo={CAMPO} />
+                                {!vacios.valido && (
+                                    <p className="text-xs text-red-600">El peso volumétrico compactado debe ser menor que la densidad de los granos ({(gsArena * 1000).toFixed(0)} kg/m³).</p>
                                 )}
                             </div>
                         </div>
@@ -473,16 +487,16 @@ const App = () => {
                             <div className="mb-6 flex justify-between items-start">
                                 <div>
                                     <h3 className="text-lg font-bold text-slate-800">
-                                        {chartView === 'evolution' ? 'Evolución de la Resistencia' : (chartView === 'acCurve' ? 'Comparativa vs Curva Teórica A/C' : 'Contenido de Cemento vs MF')}
+                                        {chartView === 'evolution' ? 'Evolución de la Resistencia' : (chartView === 'acCurve' ? 'Comparativa vs Curva Teórica A/C' : 'Cruce por la Cantidad de Agua')}
                                     </h3>
                                     <p className="text-sm text-slate-500">
-                                        {chartView === 'evolution' ? 'Curva de hidratación con franja normativa (Tipo II)' : (chartView === 'acCurve' ? 'Basado en la Ley de Abrams de mezclas de concreto/mortero' : 'Basado en nomogramas del IMCYC (Flujo 102%-130%)')}
+                                        {chartView === 'evolution' ? 'Curva de hidratación con franja normativa (Tipo II)' : (chartView === 'acCurve' ? 'Basado en la Ley de Abrams de mezclas de concreto/mortero' : `Resistencia media y de diseño fj* = f̄/(1 + 2.5·${coefVariacion.toFixed(2)}) contra el agua, con el mismo cemento y arena`)}
                                     </p>
                                 </div>
                                 <div className="flex bg-slate-100 rounded-lg p-1" role="group" aria-label="Gráfica a mostrar">
                                     <button type="button" aria-pressed={chartView === 'evolution'} onClick={() => setChartView('evolution')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'evolution' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Tiempo</button>
                                     <button type="button" aria-pressed={chartView === 'acCurve'} onClick={() => setChartView('acCurve')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'acCurve' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Curva A/C</button>
-                                    <button type="button" aria-pressed={chartView === 'mf'} onClick={() => setChartView('mf')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'mf' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>MF</button>
+                                    <button type="button" aria-pressed={chartView === 'agua'} onClick={() => setChartView('agua')} className={`px-3 py-1 rounded text-xs font-bold transition-all ${chartView === 'agua' ? 'bg-white shadow-sm text-blue-600' : 'text-slate-500'}`}>Agua</button>
                                 </div>
                             </div>
                             
@@ -538,52 +552,48 @@ const App = () => {
                                             />
                                         </LineChart>
                                     ) : (
-                                        <LineChart data={mfChartData} margin={{ top: 10, right: 30, left: 25, bottom: 20 }}>
+                                        <LineChart data={aguaChartData} margin={{ top: 10, right: 30, left: 25, bottom: 20 }}>
                                             <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#d9dada" />
-                                            <XAxis dataKey="cement" type="number" domain={[100, 700]} tickCount={13} tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Contenido de Cemento (kg/m³)', position: 'insideBottom', offset: -15, fill: '#5e5f61', fontSize: 13 }} dy={10}/>
-                                            <YAxis tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Resistencia a 28 días (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#5e5f61', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 400]}/>
-                                            
+                                            <XAxis dataKey="agua" type="number" domain={[0, 'dataMax']} tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Agua de la revoltura (L)', position: 'insideBottom', offset: -15, fill: '#5e5f61', fontSize: 13 }} dy={10}/>
+                                            <YAxis tick={{ fill: '#5e5f61', fontSize: 13, fontWeight: 500 }} tickLine={false} axisLine={{ stroke: '#c0c1c2' }} label={{ value: 'Resistencia a 28 días (kgf/cm²)', angle: -90, position: 'insideLeft', fill: '#5e5f61', fontSize: 13, style: { textAnchor: 'middle' } }} dx={-10} domain={[0, 300]} allowDataOverflow/>
+
                                             <Tooltip cursor={{strokeDasharray: '3 3'}} content={({ active, payload }) => {
                                                 if (active && payload && payload.length) {
+                                                    const d = payload[0].payload;
                                                     return (
                                                         <div className="bg-white p-3 border border-slate-200 rounded-lg shadow-xl">
-                                                            <p className="font-semibold text-slate-800 mb-1">Cemento: {payload[0].payload.cement} kg/m³</p>
-                                                            <p className="text-slate-500 text-sm">MF {finenessModulus}: <span className="font-bold text-indigo-600">{Math.round(payload.find(p=>p.dataKey==='userMf')?.value || 0)} kgf/cm²</span></p>
+                                                            <p className="font-semibold text-slate-800 mb-1">Agua: {litros(d.agua)}</p>
+                                                            <p className="text-slate-500 text-sm">Media f̄: <span className="font-bold text-blue-700">{d.media} kgf/cm²</span></p>
+                                                            <p className="text-slate-500 text-sm">Diseño fj*: <span className="font-bold text-red-600">{d.diseno} kgf/cm²</span></p>
                                                         </div>
                                                     );
                                                 }
                                                 return null;
                                             }} />
-                                            
+
                                             <Legend verticalAlign="top" height={36} iconType="plainline" wrapperStyle={{ fontSize: '12px', fontWeight: 600, color: '#434244' }}/>
 
-                                            {/* Curvas base de referencia en tonos de gris */}
-                                            <Line type="monotone" dataKey="mf20" name="MF 2.0" stroke="#c0c1c2" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf25" name="MF 2.5" stroke="#999b9d" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf30" name="MF 3.0" stroke="#5e5f61" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            <Line type="monotone" dataKey="mf35" name="MF 3.5" stroke="#434244" strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                                            
-                                            {/* Curva interpolada según el MF ingresado por el usuario */}
-                                            <Line 
-                                                type="monotone" 
-                                                dataKey="userMf" 
-                                                name={`Tu Arena (MF ${finenessModulus})`} 
-                                                stroke={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "#183262" : "#CC2229"} 
-                                                strokeWidth={2.5} 
-                                                dot={false} 
-                                                strokeDasharray={[2.0, 2.5, 3.0, 3.5].includes(finenessModulus) ? "" : "5 5"} 
-                                                animationDuration={500}
-                                            />
-                                            
-                                            {/* Punto exacto de la mezcla del usuario (Kg/m3 vs f'c) */}
-                                            <ReferenceDot 
-                                                x={kpis.cementM3} 
-                                                y={kpis.fc28} 
-                                                r={8} 
-                                                fill="#183262" 
-                                                stroke="#fff" 
-                                                strokeWidth={3} 
-                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#183262', fontWeight: 'bold', fontSize: 13 }} 
+                                            {/* Franja de la norma sobre la resistencia de diseño */}
+                                            <ReferenceArea y1={FJ_TIPO_II} y2={FJ_TIPO_I} fill="#10b981" fillOpacity={0.08} />
+                                            {/* Etiquetas hacia afuera de la franja (75 abajo, 125 arriba) para que no se encimen */}
+                                            <ReferenceLine y={FJ_TIPO_II} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideTopRight', value: 'fj* 75 (Tipo II)', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
+                                            <ReferenceLine y={FJ_TIPO_I} stroke="#10b981" strokeDasharray="5 5" strokeWidth={1.5} label={{ position: 'insideBottomRight', value: 'fj* 125 (Tipo I)', fill: '#059669', fontSize: 12, fontWeight: 600 }} />
+
+                                            {/* Cruces: agua mínima (llena vacíos), máxima para Tipo II y la de la mezcla */}
+                                            {agua.minimo != null && <ReferenceLine x={parseFloat(agua.minimo.toFixed(2))} stroke="#808285" strokeDasharray="3 3" label={{ position: 'insideTopLeft', value: 'Llena vacíos', fill: '#5e5f61', fontSize: 11, fontWeight: 600 }} />}
+                                            {agua.tipoII != null && <ReferenceLine x={parseFloat(agua.tipoII.toFixed(2))} stroke="#CC2229" strokeDasharray="3 3" label={{ position: 'insideTopRight', value: 'Máx. Tipo II', fill: '#BC2132', fontSize: 11, fontWeight: 600 }} />}
+
+                                            <Line type="monotone" dataKey="media" name="Media f̄ (modelo)" stroke="#999b9d" strokeWidth={2} dot={false} strokeDasharray="5 5" isAnimationActive={false} />
+                                            <Line type="monotone" dataKey="diseno" name="Diseño fj* (NTC)" stroke="#183262" strokeWidth={2.5} dot={false} isAnimationActive={false} />
+
+                                            <ReferenceDot
+                                                x={parseFloat(actualWater.toFixed(2))}
+                                                y={parseFloat(resistenciaDiseno(kpis.fc28, coefVariacion).toFixed(1))}
+                                                r={8}
+                                                fill="#183262"
+                                                stroke="#fff"
+                                                strokeWidth={3}
+                                                label={{ position: 'top', value: 'Tu Mezcla', fill: '#183262', fontWeight: 'bold', fontSize: 13 }}
                                             />
                                         </LineChart>
                                     )}
@@ -591,6 +601,114 @@ const App = () => {
                             </div>
                         </div>
                         
+                        {/* Vacíos de la arena y cruce por la cantidad de agua requerida */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <section id="panel-vacios" aria-labelledby="titulo-vacios" className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 id="titulo-vacios" className="text-lg font-bold text-slate-800 mb-1">Relación de vacíos</h3>
+                                <p className="text-xs text-slate-500 mb-4">De la arena, con Gs = {gsArena} y P.V.S.C. = {pvscArena} kg/m³ (densidad de los granos {(gsArena * 1000).toFixed(0)} kg/m³).</p>
+                                {vacios.valido ? (
+                                    <dl className="space-y-2 text-sm">
+                                        <div className="flex justify-between border-b border-slate-100 pb-1"><dt className="text-slate-600">Contenido de vacíos n</dt><dd id="vacios-contenido" className="font-bold text-slate-800">{vacios.contenido.toFixed(1)} %</dd></div>
+                                        <div className="flex justify-between border-b border-slate-100 pb-1"><dt className="text-slate-600">Relación de vacíos e = Vv/Vs</dt><dd id="vacios-relacion" className="font-bold text-slate-800">{vacios.relacion.toFixed(3)}</dd></div>
+                                        <div className="flex justify-between border-b border-slate-100 pb-1"><dt className="text-slate-600">Vacíos en la revoltura</dt><dd className="font-bold text-slate-800">{vacios.volumenVacios.toFixed(1)} L</dd></div>
+                                        <div className="flex justify-between border-b border-slate-100 pb-1"><dt className="text-slate-600">Volumen de pasta</dt><dd className="font-bold text-slate-800">{vacios.pasta.toFixed(1)} L</dd></div>
+                                        <div className="flex justify-between"><dt className="text-slate-600">Pasta / vacíos</dt><dd id="vacios-pasta" className={`font-bold ${vacios.pastaEntreVacios >= 1 ? 'text-emerald-700' : 'text-red-600'}`}>{vacios.pastaEntreVacios.toFixed(2)}</dd></div>
+                                    </dl>
+                                ) : (
+                                    <p className="text-sm text-red-600">Revisa las propiedades de la arena: el peso volumétrico compactado debe ser menor que la densidad de los granos.</p>
+                                )}
+                                <p className="text-[10px] text-slate-400 mt-3 italic">n = 1 − P.V.S.C./(Gs·1000); e = n/(1 − n). La pasta debe ser mayor que los vacíos (pasta/vacíos ≥ 1).</p>
+                            </section>
+
+                            <section id="panel-agua" aria-labelledby="titulo-agua" className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                                <h3 id="titulo-agua" className="text-lg font-bold text-slate-800 mb-1">Agua requerida</h3>
+                                <p className="text-xs text-slate-500 mb-4">Cruce con el mismo cemento y arena: mínimo para llenar los vacíos, máximo para la resistencia de diseño (c = {coefVariacion.toFixed(2)}).</p>
+                                <dl className="space-y-2 text-sm">
+                                    <div className="flex justify-between gap-2 border-b border-slate-100 pb-1"><dt className="text-slate-600">Mínima (llena vacíos)</dt><dd id="agua-minima" className="font-bold text-slate-800 text-right">{litros(agua.minimo)}</dd></div>
+                                    <div className="flex justify-between gap-2 border-b border-slate-100 pb-1"><dt className="text-slate-600">Máxima Tipo II (fj* ≥ 75)</dt><dd id="agua-tipo2" className="font-bold text-slate-800 text-right">{litros(agua.tipoII)}</dd></div>
+                                    <div className="flex justify-between gap-2 border-b border-slate-100 pb-1"><dt className="text-slate-600">Máxima Tipo I (fj* ≥ 125)</dt><dd id="agua-tipo1" className="font-bold text-slate-800 text-right">{litros(agua.tipoI)}</dd></div>
+                                    <div className="flex justify-between gap-2"><dt className="text-slate-600">Agua de la mezcla</dt><dd id="agua-actual" className="font-bold text-blue-700 text-right">{litros(agua.actual)}</dd></div>
+                                </dl>
+                                <p id="agua-estado" className={`mt-3 px-3 py-2 rounded-lg border text-xs font-semibold ${alertColors[agua.estado.tipo]}`}>{agua.estado.texto}</p>
+                            </section>
+                        </div>
+
+                        {/* Desviación estándar e intervalos de confianza */}
+                        <section id="panel-estadistica" aria-labelledby="titulo-estadistica" className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                            <h3 id="titulo-estadistica" className="text-lg font-bold text-slate-800 mb-1">Desviación estándar e intervalos de confianza</h3>
+                            <p className="text-xs text-slate-500 mb-4">
+                                Resistencia a 28 días. NTC-Mampostería §2.5.1: fj* = f̄/(1 + 2.5c), con c = 0.20 en obra y 0.10 industrializado (≈ 98 % de las muestras), mínimo {PROBETAS_NTC} cubos.
+                            </p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                <fieldset className="flex flex-col gap-2">
+                                    <legend className={ETIQUETA}>Elaboración del mortero</legend>
+                                    {[['obra', 'Dosificado en obra (c = 0.20)'], ['industrial', 'Industrializado o premezclado (c = 0.10)']].map(([valor, texto]) => (
+                                        <div key={valor} className="flex items-center gap-2">
+                                            <input type="radio" name="elaboracion" id={'elaboracion-' + valor} value={valor} checked={elaboracion === valor} onChange={() => setElaboracion(valor)} className="w-4 h-4 accent-blue-600 cursor-pointer" />
+                                            <label htmlFor={'elaboracion-' + valor} className="text-sm font-semibold text-slate-700 cursor-pointer">{texto}</label>
+                                        </div>
+                                    ))}
+                                </fieldset>
+                                <div>
+                                    <label htmlFor="ensayes" className={ETIQUETA}>Resultados de ensaye a 28 días (kgf/cm², opcional)</label>
+                                    <textarea id="ensayes" rows={2} value={ensayesTexto} onChange={e => setEnsayesTexto(e.target.value)} placeholder="Ej.: 112, 120, 105, 118, 124, 109, 115, 121, 110"
+                                        aria-invalid={ensayes.invalido} aria-describedby="ensayes-ayuda"
+                                        className={CAMPO + ' text-sm' + (ensayes.invalido ? ' border-red-400 ring-1 ring-red-300' : '')} />
+                                    <p id="ensayes-ayuda" className={`text-xs mt-1 ${ensayes.invalido ? 'text-red-600' : 'text-slate-400'}`}>
+                                        {ensayes.invalido ? 'Hay valores que no son números positivos: no se toman en cuenta. ' : ''}
+                                        {estadistica.fuente === 'ensayes' ? `Se usan tus ${estadistica.n} resultados.` : 'Con 3 o más resultados se calcula la desviación real; si no, σ = c·f̄ del modelo con n = 9.'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                                {[
+                                    ['est-media', 'Media f̄', `${kgf(estadistica.media)}`, 'kgf/cm²'],
+                                    ['est-desviacion', 'Desviación estándar σ', `${kgf(estadistica.desviacion)}`, 'kgf/cm²'],
+                                    ['est-cv', 'Coef. de variación', `${(estadistica.cv * 100).toFixed(1)}`, '%'],
+                                    ['est-fj', `fj* (${estadistica.tipo})`, `${kgf(estadistica.fjDiseno)}`, 'kgf/cm²'],
+                                ].map(([id, titulo, valor, unidad]) => (
+                                    <div key={id} className="p-3 rounded-xl border border-slate-200">
+                                        <p className="text-xs font-semibold text-slate-500">{titulo}</p>
+                                        <p className="text-xl font-bold text-slate-800"><span id={id}>{valor}</span> <span className="text-xs font-medium text-slate-400">{unidad}</span></p>
+                                    </div>
+                                ))}
+                            </div>
+                            {estadistica.fuente === 'ensayes' && estadistica.cv > coefVariacion && (
+                                <p className="text-xs text-amber-700 mb-3">El coeficiente de variación de tus ensayes ({(estadistica.cv * 100).toFixed(1)} %) es mayor que el de la norma ({(coefVariacion * 100).toFixed(0)} %): revisa el control de la mezcla.</p>
+                            )}
+
+                            <div className="overflow-x-auto">
+                                <table id="tabla-confianza" className="w-full text-sm">
+                                    <caption className="sr-only">Valores característicos e intervalos de confianza de la media hasta el 95 %</caption>
+                                    <thead>
+                                        <tr className="text-xs text-slate-500 border-b border-slate-200">
+                                            <th scope="col" className="text-left py-2 pr-2">Confianza</th>
+                                            <th scope="col" className="text-right py-2 px-2">z</th>
+                                            <th scope="col" className="text-right py-2 px-2">f̄ − z·σ</th>
+                                            <th scope="col" className="text-right py-2 px-2">t (n−1 = {estadistica.n - 1})</th>
+                                            <th scope="col" className="text-right py-2 pl-2">Intervalo de la media</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {estadistica.niveles.map(r => (
+                                            <tr key={r.nivel} className={`border-b border-slate-100 ${r.nivel === 0.95 ? 'font-bold' : ''}`}>
+                                                <th scope="row" className="text-left py-1.5 pr-2 text-slate-700">{Math.round(r.nivel * 100)} %</th>
+                                                <td className="text-right py-1.5 px-2 text-slate-600">{r.z.toFixed(3)}</td>
+                                                <td className={`text-right py-1.5 px-2 ${r.cumple ? 'text-emerald-700' : 'text-red-600'}`}>{kgf(r.caracteristico)}</td>
+                                                <td className="text-right py-1.5 px-2 text-slate-600">{Number.isFinite(r.t) ? r.t.toFixed(3) : '—'}</td>
+                                                <td className="text-right py-1.5 pl-2 text-slate-700 whitespace-nowrap">{kgf(r.inferior)} – {kgf(r.superior)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p className="text-[10px] text-slate-400 mt-3 italic">
+                                f̄ − z·σ: resistencia que supera ese porcentaje de los cubos (una cola); en verde si es ≥ 75 kgf/cm² (Tipo II).
+                                Intervalo de la media: f̄ ± t·σ/√n con t de Student de dos colas. El criterio de la NTC (2.5c) equivale a un nivel más exigente, cercano al 98 %.
+                            </p>
+                        </section>
+
                         {/* Recomendación de Obra */}
                         {mode === 'obra' && (
                             <div className="bg-blue-50 border border-blue-200 p-5 rounded-2xl shadow-sm flex gap-3 items-start">
@@ -645,6 +763,31 @@ const App = () => {
                                 • {kpis.area10mm} m² (Espesor 1cm)<br/>
                                 • {kpis.area15mm} m² (Espesor 1.5cm)
                             </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 mb-4 text-xs">
+                    <div className="border border-gray-300 p-2 rounded">
+                        <h3 className="font-bold border-b border-gray-300 mb-1 pb-1">Arena y agua</h3>
+                        <ul className="space-y-1 text-[10px]">
+                            <li><strong>Gs:</strong> {gsArena} | <strong>P.V.S.C.:</strong> {pvscArena} kg/m³</li>
+                            <li><strong>Vacíos:</strong> {vacios.valido ? `${vacios.contenido.toFixed(1)} % (e = ${vacios.relacion.toFixed(3)})` : '—'}</li>
+                            <li><strong>Pasta/vacíos:</strong> {vacios.valido ? vacios.pastaEntreVacios.toFixed(2) : '—'}</li>
+                            <li><strong>Agua mín.:</strong> {litros(agua.minimo)}</li>
+                            <li><strong>Agua máx. Tipo II:</strong> {litros(agua.tipoII)}</li>
+                            <li>{agua.estado.texto}</li>
+                        </ul>
+                    </div>
+                    <div className="border border-gray-300 p-2 rounded">
+                        <h3 className="font-bold border-b border-gray-300 mb-1 pb-1">Estadística (28 días)</h3>
+                        <ul className="space-y-1 text-[10px]">
+                            <li><strong>Fuente:</strong> {estadistica.fuente === 'ensayes' ? `${estadistica.n} ensayes` : `modelo, n = ${estadistica.n}`}</li>
+                            <li><strong>f̄:</strong> {kgf(estadistica.media)} | <strong>σ:</strong> {kgf(estadistica.desviacion)} | <strong>CV:</strong> {(estadistica.cv * 100).toFixed(1)} %</li>
+                            <li><strong>fj* (c = {coefVariacion.toFixed(2)}):</strong> {kgf(estadistica.fjDiseno)} kgf/cm² · {estadistica.tipo}</li>
+                            {estadistica.niveles.map(r => (
+                                <li key={r.nivel}><strong>{Math.round(r.nivel * 100)} %:</strong> f̄−zσ = {kgf(r.caracteristico)}; media {kgf(r.inferior)}–{kgf(r.superior)}</li>
+                            ))}
                         </ul>
                     </div>
                 </div>
