@@ -66,7 +66,7 @@ requerida, la t de Student y los intervalos den lo esperado, que funcione sin in
 
 ## Ramas y versiones
 
-Versión actual: **1.5.1**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+Versión actual: **1.6.0**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
 
 | Rama | Para qué |
 | --- | --- |
