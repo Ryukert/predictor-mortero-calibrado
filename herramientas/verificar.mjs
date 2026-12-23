@@ -47,8 +47,11 @@ await new Promise((ok) => srv.listen(0, "127.0.0.1", ok));
 const BASE = "http://127.0.0.1:" + srv.address().port;
 
 const CANDIDATOS = [process.env.NAVEGADOR, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"];
-const nav = await puppeteer.launch({ executablePath: CANDIDATOS.find((p) => p && fs.existsSync(p)), headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/Applications/Chromium.app/Contents/MacOS/Chromium"];
+const EJECUTABLE = CANDIDATOS.find((p) => p && fs.existsSync(p));
+if (!EJECUTABLE) { console.error("No se encontró Chrome, Edge ni Chromium: instala uno o indica su ruta en la variable NAVEGADOR."); process.exit(1); }
+const nav = await puppeteer.launch({ executablePath: EJECUTABLE, headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });
 
 // Valores de la página original (con React, Recharts y Babel de CDN), leídos el 23 de noviembre de 2026:
 // [a/c, resistencia a 28 días, rendimiento en L] y el lote de prueba de 0.01 m³ [cemento kg, agua L, arena kg].
@@ -148,8 +151,7 @@ try {
     "con ensayes 110, 120, 130: σ = 10.0, CV 8.3 %, fj* = 80.0 y al 95 % la media va de 95.2 a 144.8 con t(2) = 4.303 (" + (await fila95()) + ")");
   await p.type("#ensayes", ", abc"); await pausa(150);
   ok((await p.$eval("#ensayes", (e) => e.getAttribute("aria-invalid"))) === "true" && (await est()) === "120.0 | 10.0 | 8.3 | 80.0", "un ensaye que no es número se marca y no se toma en cuenta");
-  await p.focus("#ensayes");
-  await p.keyboard.down("Control"); await p.keyboard.press("KeyA"); await p.keyboard.up("Control"); await p.keyboard.press("Backspace"); await pausa(150);
+  await escribir("#ensayes", ""); // triple clic y borrar: Ctrl+A no selecciona todo en macOS
   ok((await p.$eval("#ensayes", (e) => e.value)) === "" && (await est()) === "163.8 | 32.8 | 20.0 | 109.2", "al borrar los ensayes vuelve a la predicción del modelo");
   await p.click("#elaboracion-industrial"); await pausa(150);
   ok(/^163\.8 \| 16\.4 \| 10\.0 \| 131\.0$/.test(await est()) && /fj\* \(Tipo I\)/.test(await p.evaluate(() => document.getElementById("est-fj").closest("div").textContent)),
