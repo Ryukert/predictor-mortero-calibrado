@@ -12,6 +12,17 @@ updates:
       # Recharts 2.1.9 se conserva a propósito (ver .npmrc); subirla es otra tarea con su propia revisión visual.
       - dependency-name: recharts
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Versiones mayores que piden una migración aparte (PR #3, diciembre de 2026): Tailwind 4 cambia la compilación
+      # (construir.mjs usa la CLI de la 3), puppeteer 25 cambia cómo escriben las pruebas (18 fallan) y React 19 no lo
+      # admite Recharts 2.1.9. Las versiones menores y de parche sí se proponen.
+      - dependency-name: tailwindcss
+        update-types: ['version-update:semver-major']
+      - dependency-name: puppeteer-core
+        update-types: ['version-update:semver-major']
+      - dependency-name: react
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
