@@ -1,0 +1,64 @@
+name: Compilar PR de Dependabot
+
+# Dependabot sube las versiones en package.json pero no vuelve a compilar la página, así que la prueba «lo compilado
+# corresponde a src/» falla en cada PR suyo (pasó con el #8). Aquí se compila, se sube lo compilado a la misma rama del
+# PR y se corren las pruebas sobre ese commit. Un commit subido con GITHUB_TOKEN no vuelve a lanzar «Pruebas», por eso
+# el resultado se marca en el commit nuevo como «pruebas (compilado por Actions)».
+on:
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: write   # subir lo compilado a la rama del PR
+  statuses: write   # marcar el resultado de las pruebas en el commit nuevo
+
+concurrency:
+  group: compilar-dependabot-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    # Solo PRs de Dependabot en este mismo repositorio.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - run: npm run construir
+      - name: Subir lo compilado
+        id: subir
+        run: |
+          if git diff --quiet -- assets index.html sw.js; then
+            echo "Lo compilado ya estaba al día."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets index.html sw.js
+          git commit -m "Compilar con las dependencias actualizadas" -m "Generado por .github/workflows/compilar-dependabot.yml (npm run construir)."
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Pruebas sobre lo compilado
+        if: steps.subir.outputs.sha != ''
+        env:
+          CI: 'true'
+          NAVEGADOR: /usr/bin/google-chrome
+        run: npm run probar
+      - name: Marcar el resultado en el commit nuevo
+        if: always() && steps.subir.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ESTADO: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/${{ github.repository }}/statuses/${{ steps.subir.outputs.sha }}" \
+            -f state="$ESTADO" \
+            -f context="pruebas (compilado por Actions)" \
+            -f description="npm run probar sobre lo compilado" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

@@ -51,6 +51,8 @@ Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver 
 esbuild 0.28.2, Montserrat (Fontsource 5.3.1). Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
 Dependabot no propone versiones mayores de React, Tailwind ni puppeteer: cada una pide una migración aparte
 (Tailwind 4 cambia la compilación, puppeteer 25 la forma en que las pruebas escriben y React 19 no lo admite Recharts 2.1.9).
+En los PRs de Dependabot, `.github/workflows/compilar-dependabot.yml` compila la página, sube lo compilado a la rama del PR
+y corre las pruebas; el resultado aparece en el commit nuevo como «pruebas (compilado por Actions)».
 
 ## Hacer un cambio
 
