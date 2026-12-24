@@ -724,4 +724,55 @@ for ws in wb.worksheets:
         for t in (ch.title, ch.x_axis.title, ch.y_axis.title):
             if t is not None: t.overlay = False
 wb.save(SALIDA)
+
+
+def guardar_resultados(ruta):
+    """openpyxl guarda las fórmulas sin su resultado. Excel en Vista protegida (todo archivo bajado de internet) no
+    calcula, así que sin resultados guardados los reportes se ven e imprimen vacíos, igual que en las vistas previas
+    del correo o del celular. Se calculan con «formulas» (el motor de verificar.py) y se escriben en cada celda."""
+    import formulas, zipfile, re, shutil, tempfile, html
+    from xml.sax.saxutils import escape
+    sol = formulas.ExcelModel().loads(ruta).finish().calculate()
+    val = {}
+    for k, v in sol.items():
+        m = re.match(r"'\[(.+)\](.+)'!([A-Z]+\d+)$", k)
+        if m: val[(m.group(2).upper(), m.group(3))] = v.value[0, 0] if hasattr(v, "value") else v
+    z = zipfile.ZipFile(ruta)
+    rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+    archivo = {}
+    for r in re.findall(r"<Relationship [^>]*>", rels):
+        archivo[re.search(r'Id="([^"]+)"', r).group(1)] = re.search(r'Target="/?([^"]+)"', r).group(1)
+    hoja_de = {}
+    for s in re.findall(r"<sheet [^>]*>", z.read("xl/workbook.xml").decode("utf-8")):
+        nombre = html.unescape(re.search(r'name="([^"]+)"', s).group(1))
+        hoja_de[archivo[re.search(r'r:id="([^"]+)"', s).group(1)]] = nombre.upper()
+
+    def resultado(x):  # (atributo t, contenido de <v>)
+        if isinstance(x, formulas.tokens.operand.XlError): return ' t="e"', escape(str(x))
+        if isinstance(x, (bool,)) or type(x).__name__ == "bool_": return ' t="b"', "1" if x else "0"
+        if isinstance(x, str): return ' t="str"', escape(x)
+        try: return "", repr(float(x))
+        except (TypeError, ValueError): return ' t="str"', ""  # celda vacía referida
+
+    faltan = []
+    def poner(nombre_hoja, m):
+        ref, attrs, f = m.group(1), re.sub(r'\s+t="[^"]*"', "", m.group(2)), m.group(3)
+        if (nombre_hoja, ref) not in val:
+            faltan.append((nombre_hoja, ref)); return m.group(0)
+        t, v = resultado(val[(nombre_hoja, ref)])
+        return f'<c r="{ref}"{attrs}{t}><f>{f}</f><v>{v}</v></c>'
+
+    tmp = tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False).name
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as s:
+        for item in z.infolist():
+            b = z.read(item.filename)
+            if item.filename in hoja_de:
+                h = hoja_de[item.filename]
+                b = re.sub(r'<c r="([A-Z]+\d+)"([^>]*)><f>(.*?)</f><v></v></c>', lambda m: poner(h, m), b.decode("utf-8"), flags=re.S).encode("utf-8")
+            s.writestr(item, b)
+    z.close(); shutil.move(tmp, ruta)
+    if faltan: print("aviso: celdas sin resultado calculado:", faltan[:10])
+
+
+guardar_resultados(SALIDA)
 print("ok", SALIDA)

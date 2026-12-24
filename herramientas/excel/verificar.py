@@ -90,6 +90,11 @@ ok(not errs_reales, f"ninguna fórmula da error ({len(errs_reales)} con error)")
 with zipfile.ZipFile(ruta) as z:
     dobles = [n for n in z.namelist() if n.startswith("xl/charts/")
               and any(b"<a:noFill" in ln and b"<a:solidFill" in ln for ln in re.findall(rb"<a:ln(?:\s[^>]*)?(?<!/)>.*?</a:ln>", z.read(n), re.S))]
+    # Excel en Vista protegida no calcula: cada fórmula debe llevar su resultado guardado o el libro se imprime vacío.
+    # Solo se acepta <v></v> cuando el resultado es texto vacío (t="str"), como las etiquetas sin probetas.
+    sin_resultado = sum(len(re.findall(rb'<c r="[A-Z]+\d+"(?![^>]*t="str")[^>]*><f>[^<]*</f><v></v>', z.read(n)))
+                        for n in z.namelist() if n.startswith("xl/worksheets/sheet"))
+ok(not sin_resultado, f"fórmulas con su resultado guardado, para Vista protegida ({sin_resultado} sin resultado)")
 ok(not dobles, "gráficas que Excel puede abrir (ninguna línea con noFill y solidFill a la vez)" + (f": {dobles}" if dobles else ""))
 print(f"\nLibro de Excel: {total - fallas} de {total} pruebas bien" + (f" · {fallas} FALLAS" if fallas else ""))
 sys.exit(1 if fallas else 0)
