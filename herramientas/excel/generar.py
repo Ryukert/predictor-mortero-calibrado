@@ -372,7 +372,7 @@ def estado(X):
             f'IF(AND(ISNUMBER({X}29),{X}32<{X}29),"La pasta no llena los vacíos de la arena: hacen falta al menos "&FIXED({X}29,1,TRUE)&" L.",'
             f'"El agua está dentro de la ventana: llena los vacíos y conserva la resistencia de diseño."))))')
 filaV(37, "est", "Estado del agua", estado("C"), estado("D"), "—", "Ventana: agua mínima ≤ W ≤ agua máxima Tipo II", None, f_bold)
-wsV.row_dimensions[37].height = 66; wsV.row_dimensions[17].height = 28
+wsV.row_dimensions[37].height = 112; wsV.row_dimensions[17].height = 28  # 112: cabe el mensaje más largo de estado()
 filaV(38, "tope", "Tope del eje de agua en la gráfica", *[f"=MAX(10,CEILING(MAX({X}32,IF(ISNUMBER({X}30),{X}30,0),IF(ISNUMBER({X}29),{X}29,0))*1.5/5,1)*5)" for X in "CD"], "L", "Como la app: 1.5 × el mayor, al múltiplo de 5", "0")
 filaV(39, "fjm", "fj* de la mezcla (punto «Tu mezcla»)", *[f"=ROUND({X(28)},1)/(1+2.5*{c}26)" for X, c in ((L, "C"), (C, "D"))], "kgf/cm²", "f28 / (1 + 2.5c)", "0.0")
 
@@ -406,6 +406,7 @@ def grafica_agua(colx, coly_media, coly_dis, cx, cy, titulo_g):
     ch = ScatterChart(); ch.title = titulo_g; ch.style = 13; ch.height = 9; ch.width = 17
     ch.x_axis.title = "Agua de la revoltura (L)"; ch.y_axis.title = "Resistencia a 28 días (kgf/cm²)"
     ch.y_axis.scaling.min = 0; ch.y_axis.scaling.max = 300
+    ch.x_axis.number_format = "0"; ch.y_axis.number_format = "0"  # ejes en enteros, no con los decimales de la tabla
     x = Reference(wsV, min_col=colx, min_row=43, max_row=83)
     def serie(xref, yref, nombre, color, ancho=2.0, guion=None, marcador=None):
         s = Series(yref, xref, title=nombre)
@@ -413,7 +414,8 @@ def grafica_agua(colx, coly_media, coly_dis, cx, cy, titulo_g):
         if guion: s.graphicalProperties.line.dashStyle = guion
         if marcador:
             s.marker.symbol = "circle"; s.marker.size = 9; s.marker.graphicalProperties.solidFill = color
-            s.graphicalProperties.line.noFill = True
+            # Solo el punto, sin línea. La línea lleva noFill o solidFill, nunca los dos: con los dos Excel no abre el libro.
+            s.graphicalProperties.line.solidFill = None; s.graphicalProperties.line.noFill = True
         else:
             s.marker.symbol = "none"
         s.smooth = False
@@ -527,7 +529,7 @@ encabezados(wsG, 12, ["Mezcla", "a/c", "f28"], 6)
 for i, (nom, X) in enumerate((("Laboratorio", L), ("Campo", C))):
     r = 13 + i
     celda(wsG, f"F{r}", nom); celda(wsG, f"G{r}", f"=ROUND({X(24)},2)", fmt="0.00", align=centro); celda(wsG, f"H{r}", f"=ROUND({X(28)},1)", fmt="0.0", align=centro)
-nota(wsG, 39, "La app dibuja la curva de A/C = 0.4 a 2.9 en pasos de 0.1. Los puntos de la evolución van redondeados a 0.1 kgf/cm², igual que en la app.", "B", "H")
+nota(wsG, 39, "La app dibuja la curva de A/C = 0.4 a 2.9 en pasos de 0.1. Los puntos de la evolución van redondeados a 0.1 kgf/cm², igual que en la app.", "B", "H", alto=28)
 
 def g_evolucion(ws_dest, ancla, cols=((3, "Laboratorio", AZUL), (4, "Campo", ROJO)), ancho=16, alto=8, titulo_g="Evolución de la resistencia"):
     ch = ScatterChart(); ch.title = titulo_g; ch.style = 13; ch.width = ancho; ch.height = alto
@@ -554,7 +556,7 @@ def g_ac(ws_dest, ancla, puntos=((13, "Laboratorio", AZUL), (14, "Campo", ROJO))
     s.graphicalProperties.line.solidFill = "999B9D"; s.graphicalProperties.line.dashStyle = "dash"; s.marker.symbol = "none"; s.smooth = True
     ch.series.append(s)
     for r, nombre, color in puntos:
-        p = Series(Reference(wsG, min_col=8, min_row=r), Reference(wsG, min_col=7, min_row=r), title=f"Tu mezcla ({nombre})")
+        p = Series(Reference(wsG, min_col=8, min_row=r), Reference(wsG, min_col=7, min_row=r), title=f"Tu mezcla ({nombre})" if nombre else "Tu mezcla")
         p.marker.symbol = "circle"; p.marker.size = 10; p.marker.graphicalProperties.solidFill = color; p.graphicalProperties.line.noFill = True
         ch.series.append(p)
     ch.roundedCorners = False; ch.legend.position = "b"; ch.legend.overlay = False; ch.x_axis.delete = False; ch.y_axis.delete = False
@@ -651,6 +653,7 @@ def reporte(nombre, campo):
         celda(ws, f"E{r}", f'=IF({cond},{edad},"")', fmt='0" días"', align=centro)
         celda(ws, f"F{r}", f'=IF({cond},IF({edad}=7,ROUND({X(29)},1),IF({edad}=14,ROUND({X(30)},1),ROUND({X(28)},1))),"")', fmt='0.0" kg/cm²"', align=centro)
         celda(ws, f"G{r}", None)
+        ws.row_dimensions[r].height = 14  # las 60 etiquetas caben en la página 2
     impresion(ws, "B1:G106", papel=ws.PAPERSIZE_STATEMENT)
     ws.print_title_rows = None
     return ws
@@ -715,5 +718,10 @@ for ws in wb.worksheets:
 wb["Datos"].sheet_properties.tabColor = "FFC107"
 for n in ("Laboratorio", "Campo"): wb[n].sheet_properties.tabColor = AZUL
 for n in ("Reporte Lab", "Reporte Campo"): wb[n].sheet_properties.tabColor = ROJO
+# Sin <c:overlay val="0"/> Excel dibuja el título y los títulos de los ejes encima de la gráfica y de los números.
+for ws in wb.worksheets:
+    for ch in ws._charts:
+        for t in (ch.title, ch.x_axis.title, ch.y_axis.title):
+            if t is not None: t.overlay = False
 wb.save(SALIDA)
 print("ok", SALIDA)
