@@ -1,4 +1,4 @@
-/** Tailwind 3.4.17, la misma versión que daba cdn.tailwindcss.com. Solo genera las clases que aparecen aquí.
+/** Tailwind 3.4.19 (antes la 3.4.17 que daba cdn.tailwindcss.com). Solo genera las clases que aparecen aquí.
  *
  * Colores institucionales de la UAGro, del «Manual de identidad gráfica» (policromía), enlazado en
  * https://www.uagro.mx/index.php/imagen-institucional:

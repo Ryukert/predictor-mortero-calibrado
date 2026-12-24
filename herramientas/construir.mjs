@@ -1,7 +1,7 @@
 // Construye la página a partir de src/ (npm run construir). Lo generado se sube al repositorio, así que la página se
 // abre con doble clic o en cualquier servidor sin instalar nada:
 //   assets/app.js    src/app.jsx compilado, con React 18.3.1, ReactDOM y Recharts 2.1.9 adentro (versiones fijas)
-//   assets/app.css   Tailwind 3.4.17 con solo las clases que se usan
+//   assets/app.css   Tailwind 3.4.19 con solo las clases que se usan
 //   index.html       src/index.html con la huella de cada archivo (?v=…), para que el navegador no use uno viejo
 //   sw.js            modo sin conexión, con la lista de archivos y su versión
 // Antes la página bajaba React, Recharts, Tailwind y Babel de CDN en cada visita y Babel compilaba en el navegador.
@@ -20,7 +20,7 @@ const huella = (archivo) => createHash("sha256").update(fs.readFileSync(en(archi
 fs.mkdirSync(en("assets", "fuentes"), { recursive: true });
 
 // Montserrat, la tipografía que recomienda el manual de identidad de la UAGro. Variable (un archivo para todos los
-// grosores), solo latín: cubre el español completo (á, ñ, ¿, ², ³…). Fontsource 5.3.0, licencia SIL OFL 1.1.
+// grosores), solo latín: cubre el español completo (á, ñ, ¿, ², ³…). Fontsource 5.3.1, licencia SIL OFL 1.1.
 const MONTSERRAT = en("node_modules", "@fontsource-variable", "montserrat");
 fs.copyFileSync(path.join(MONTSERRAT, "files", "montserrat-latin-wght-normal.woff2"), en("assets", "fuentes", "montserrat.woff2"));
 fs.copyFileSync(path.join(MONTSERRAT, "LICENSE"), en("assets", "fuentes", "montserrat-LICENCIA-OFL.txt"));
