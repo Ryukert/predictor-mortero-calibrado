@@ -12,6 +12,10 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.7.2] · 24 de diciembre de 2026
+
+El libro de Excel abre en Excel, con gráficas legibles y mejor formato. La página no cambia.
+
 ### Corregido
 
 - **El libro de Excel no abría en Excel**: en las dos gráficas «Cruce por el agua», la serie «Tu mezcla» tenía la línea con `noFill` y `solidFill` a la vez, y Excel rechazaba el archivo completo. Ahora la línea solo lleva `noFill`. `herramientas/excel/verificar.py` revisa también esto, porque el motor de fórmulas sí leía el libro y no se notaba.
