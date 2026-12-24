@@ -12,6 +12,14 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.8.0] · 24 de diciembre de 2026
+
+El libro de Excel se descarga desde la página. Los cálculos no cambian.
+
+### Agregado
+
+- **Botón «Descargar Excel»** en el encabezado, junto a «Imprimir Reporte»: baja `excel/Predictor-mortero-calibrado.xlsx`, que ahora sí se publica en Vercel (ya no está en `.vercelignore`). No sale en el reporte impreso. Prueba nueva: el botón baja el libro. Pruebas: 51 en total.
+
 ## [1.7.3] · 24 de diciembre de 2026
 
 Los reportes del libro de Excel se imprimen completos aunque Excel lo abra en Vista protegida. La página no cambia.
