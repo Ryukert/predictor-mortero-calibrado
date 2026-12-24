@@ -372,7 +372,7 @@ def estado(X):
             f'IF(AND(ISNUMBER({X}29),{X}32<{X}29),"La pasta no llena los vacíos de la arena: hacen falta al menos "&FIXED({X}29,1,TRUE)&" L.",'
             f'"El agua está dentro de la ventana: llena los vacíos y conserva la resistencia de diseño."))))')
 filaV(37, "est", "Estado del agua", estado("C"), estado("D"), "—", "Ventana: agua mínima ≤ W ≤ agua máxima Tipo II", None, f_bold)
-wsV.row_dimensions[37].height = 66; wsV.row_dimensions[17].height = 28
+wsV.row_dimensions[37].height = 112; wsV.row_dimensions[17].height = 28  # 112: cabe el mensaje más largo de estado()
 filaV(38, "tope", "Tope del eje de agua en la gráfica", *[f"=MAX(10,CEILING(MAX({X}32,IF(ISNUMBER({X}30),{X}30,0),IF(ISNUMBER({X}29),{X}29,0))*1.5/5,1)*5)" for X in "CD"], "L", "Como la app: 1.5 × el mayor, al múltiplo de 5", "0")
 filaV(39, "fjm", "fj* de la mezcla (punto «Tu mezcla»)", *[f"=ROUND({X(28)},1)/(1+2.5*{c}26)" for X, c in ((L, "C"), (C, "D"))], "kgf/cm²", "f28 / (1 + 2.5c)", "0.0")
 
@@ -529,7 +529,7 @@ encabezados(wsG, 12, ["Mezcla", "a/c", "f28"], 6)
 for i, (nom, X) in enumerate((("Laboratorio", L), ("Campo", C))):
     r = 13 + i
     celda(wsG, f"F{r}", nom); celda(wsG, f"G{r}", f"=ROUND({X(24)},2)", fmt="0.00", align=centro); celda(wsG, f"H{r}", f"=ROUND({X(28)},1)", fmt="0.0", align=centro)
-nota(wsG, 39, "La app dibuja la curva de A/C = 0.4 a 2.9 en pasos de 0.1. Los puntos de la evolución van redondeados a 0.1 kgf/cm², igual que en la app.", "B", "H")
+nota(wsG, 39, "La app dibuja la curva de A/C = 0.4 a 2.9 en pasos de 0.1. Los puntos de la evolución van redondeados a 0.1 kgf/cm², igual que en la app.", "B", "H", alto=28)
 
 def g_evolucion(ws_dest, ancla, cols=((3, "Laboratorio", AZUL), (4, "Campo", ROJO)), ancho=16, alto=8, titulo_g="Evolución de la resistencia"):
     ch = ScatterChart(); ch.title = titulo_g; ch.style = 13; ch.width = ancho; ch.height = alto
@@ -653,6 +653,7 @@ def reporte(nombre, campo):
         celda(ws, f"E{r}", f'=IF({cond},{edad},"")', fmt='0" días"', align=centro)
         celda(ws, f"F{r}", f'=IF({cond},IF({edad}=7,ROUND({X(29)},1),IF({edad}=14,ROUND({X(30)},1),ROUND({X(28)},1))),"")', fmt='0.0" kg/cm²"', align=centro)
         celda(ws, f"G{r}", None)
+        ws.row_dimensions[r].height = 14  # las 60 etiquetas caben en la página 2
     impresion(ws, "B1:G106", papel=ws.PAPERSIZE_STATEMENT)
     ws.print_title_rows = None
     return ws
