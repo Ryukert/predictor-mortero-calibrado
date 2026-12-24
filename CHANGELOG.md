@@ -12,6 +12,15 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.8.1] · 24 de diciembre de 2026
+
+Mantenimiento de dependencias. La página y los cálculos no cambian.
+
+### Cambiado
+
+- **esbuild 0.24.2 → 0.28.2**: compila `assets/app.js` igual; las 51 pruebas pasan.
+- **Dependabot** ya no propone versiones mayores de Tailwind, puppeteer ni React (`.github/dependabot.yml`): Tailwind 4 rompe `construir.mjs`, puppeteer 25 hace fallar 18 pruebas y React 19 no lo admite Recharts 2.1.9. Cada una será una migración aparte. Las versiones menores y de parche se siguen proponiendo.
+
 ## [1.8.0] · 24 de diciembre de 2026
 
 El libro de Excel se descarga desde la página. Los cálculos no cambian.
