@@ -41,7 +41,7 @@ src/index.html           Plantilla de la página
 herramientas/construir.mjs   Compila src/ → index.html, assets/app.js, assets/app.css y sw.js
 herramientas/verificar.mjs   Pruebas en Chrome sin ventana
 herramientas/excel/      Genera y verifica el libro de Excel (Python)
-excel/                   Predictor-mortero-calibrado.xlsx: la calculadora en Excel (no se publica en Vercel)
+excel/                   Predictor-mortero-calibrado.xlsx: la calculadora en Excel (se descarga desde la página)
 assets/                  Lo compilado (se sube al repositorio), los logotipos (128 px), el ícono y el registro del modo sin conexión
 img/                     Originales: uagro-original.png (sello UAGro, 2238 px), miidt-original.jpg (MIIDT) y
                          fondo-original.png (fondo de pantalla; en assets/ va como fondo.webp y fondo-movil.webp)
@@ -68,6 +68,8 @@ requerida, la t de Student y los intervalos den lo esperado, que funcione sin in
 
 ## Libro de Excel
 
+Se descarga con el botón **Descargar Excel** del encabezado de la página
+(https://predictor-mortero-calibrado.vercel.app/excel/Predictor-mortero-calibrado.xlsx).
 `excel/Predictor-mortero-calibrado.xlsx` tiene toda la calculadora con fórmulas: se cambian los datos en la hoja
 **Datos** (celdas amarillas) y todo se recalcula. Pestañas: Portada, Datos, Constantes, Laboratorio, Campo, Presets de
 obra, Vacíos y agua, Estadística, Lote de prueba, Gráficas, Reporte Lab y Reporte Campo (media carta, con etiquetas).

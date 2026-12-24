@@ -87,6 +87,15 @@ try {
   ok(/Predictor de Resistencia de Morteros/.test(await p.$eval("h1", (e) => e.textContent)), "la calculadora se dibuja");
   ok(fuera.length === 0, "no pide nada fuera del propio sitio (sin CDN)" + (fuera.length ? ": " + fuera.slice(0, 3).join(", ") : ""));
   ok(await p.evaluate(() => document.querySelectorAll(".recharts-surface").length > 0), "la gráfica de Recharts se dibuja");
+  // Botón «Descargar Excel»: el enlace lleva al libro y lo que baja es un .xlsx (un ZIP: empieza con «PK»).
+  const excel = await p.evaluate(async () => {
+    const a = document.querySelector("#descargar-excel");
+    if (!a) return null;
+    const r = await fetch(a.href); const b = new Uint8Array(await r.arrayBuffer());
+    return { texto: a.textContent.trim(), status: r.status, kb: Math.round(b.length / 1024), zip: b[0] === 0x50 && b[1] === 0x4b };
+  });
+  ok(excel && excel.texto === "Descargar Excel" && excel.status === 200 && excel.zip && excel.kb > 50,
+    "el botón «Descargar Excel» baja el libro" + (excel ? ` (${excel.status}, ${excel.kb} KB)` : ": no está el enlace"));
   ok(await p.evaluate(() => getComputedStyle(document.querySelector("h1")).fontWeight === "700"), "los estilos de Tailwind se aplican");
   // Colores institucionales de la UAGro (manual de identidad gráfica): azul #183262, rojo #BC2132, gris #434244.
   const colores = await p.evaluate(() => ({
