@@ -6,6 +6,10 @@ import sys, re, os, tempfile
 import formulas
 from openpyxl import load_workbook
 
+# En Windows la consola usa cp1252 y no puede mostrar «·», «–» o «f̄»: se escribe siempre en UTF-8.
+for flujo in (sys.stdout, sys.stderr):
+    if hasattr(flujo, "reconfigure"): flujo.reconfigure(encoding="utf-8", errors="replace")
+
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 args = sys.argv[1:]
 ruta = args.pop(0) if args and args[0].endswith(".xlsx") else os.path.join(RAIZ, "excel", "Predictor-mortero-calibrado.xlsx")
