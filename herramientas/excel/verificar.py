@@ -2,7 +2,7 @@
 # pruebas de la app (herramientas/verificar.mjs). Uso:
 #   python3 herramientas/excel/verificar.py [libro.xlsx] [ensaye1 ensaye2 …]
 # Con ensayes (p. ej. 110 120 130) revisa la estadística con resultados reales. Sale con código 1 si algo falla.
-import sys, re, os, tempfile
+import sys, re, os, tempfile, zipfile
 import formulas
 from openpyxl import load_workbook
 
@@ -84,5 +84,12 @@ else:
     fila = f"{r(g(E,f'C{r95}'),3)} {r(g(E,f'D{r95}'),1)} {r(g(E,f'F{r95}'),3)} {r(g(E,f'H{r95}'),1)} – {r(g(E,f'I{r95}'),1)}"
     ok(fila == "1.645 103.6 4.303 95.2 – 144.8", f"95 % con ensayes: {fila}")
 ok(not errs_reales, f"ninguna fórmula da error ({len(errs_reales)} con error)")
+
+# Gráficas que Excel rechaza: con una línea que lleva noFill y solidFill a la vez, Excel no abre el libro
+# (el motor «formulas» y openpyxl sí lo leen, así que solo esta revisión lo detecta).
+with zipfile.ZipFile(ruta) as z:
+    dobles = [n for n in z.namelist() if n.startswith("xl/charts/")
+              and any(b"<a:noFill" in ln and b"<a:solidFill" in ln for ln in re.findall(rb"<a:ln(?:\s[^>]*)?(?<!/)>.*?</a:ln>", z.read(n), re.S))]
+ok(not dobles, "gráficas que Excel puede abrir (ninguna línea con noFill y solidFill a la vez)" + (f": {dobles}" if dobles else ""))
 print(f"\nLibro de Excel: {total - fallas} de {total} pruebas bien" + (f" · {fallas} FALLAS" if fallas else ""))
 sys.exit(1 if fallas else 0)
