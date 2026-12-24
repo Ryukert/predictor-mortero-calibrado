@@ -12,6 +12,10 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.7.3] · 24 de diciembre de 2026
+
+Los reportes del libro de Excel se imprimen completos aunque Excel lo abra en Vista protegida. La página no cambia.
+
 ### Corregido
 
 - **Los reportes del libro de Excel salían vacíos al imprimir**: el libro guardaba las fórmulas sin su resultado. Excel abre en «Vista protegida» todo archivo bajado de internet, y ahí no calcula, así que los reportes (y las vistas previas del correo o del celular) se veían e imprimían en blanco. Ahora `generar.py` calcula cada fórmula con el motor de `verificar.py` y guarda su resultado en el libro. `verificar.py` revisa que ninguna fórmula quede sin resultado. En Vista protegida la fecha del reporte es la del día en que se generó el libro; al dar «Habilitar edición» se pone la del día.

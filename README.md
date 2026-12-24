@@ -85,7 +85,7 @@ python3 -m venv .venv-excel && .venv-excel/bin/pip install -r herramientas/excel
 
 ## Ramas y versiones
 
-Versión actual: **1.7.2**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+Versión actual: **1.7.3**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
 
 | Rama | Para qué |
 | --- | --- |
