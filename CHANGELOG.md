@@ -12,6 +12,11 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **El libro de Excel no abría en Excel**: en las dos gráficas «Cruce por el agua», la serie «Tu mezcla» tenía la línea con `noFill` y `solidFill` a la vez, y Excel rechazaba el archivo completo. Ahora la línea solo lleva `noFill`. `herramientas/excel/verificar.py` revisa también esto, porque el motor de fórmulas sí leía el libro y no se notaba.
+- **Gráficas del libro**: el título y los títulos de los ejes se dibujaban encima de la gráfica y de los números; ahora van fuera. Los ejes de «Cruce por el agua» muestran enteros (0, 10, 20…) en lugar de 0.00, 10.00. En los reportes, la leyenda decía «Tu mezcla ()»; ahora dice «Tu mezcla».
+
 ## [1.7.1] · 24 de diciembre de 2026
 
 El verificador del libro de Excel corre en Windows. La página y el libro no cambian.

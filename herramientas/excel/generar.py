@@ -406,6 +406,7 @@ def grafica_agua(colx, coly_media, coly_dis, cx, cy, titulo_g):
     ch = ScatterChart(); ch.title = titulo_g; ch.style = 13; ch.height = 9; ch.width = 17
     ch.x_axis.title = "Agua de la revoltura (L)"; ch.y_axis.title = "Resistencia a 28 días (kgf/cm²)"
     ch.y_axis.scaling.min = 0; ch.y_axis.scaling.max = 300
+    ch.x_axis.number_format = "0"; ch.y_axis.number_format = "0"  # ejes en enteros, no con los decimales de la tabla
     x = Reference(wsV, min_col=colx, min_row=43, max_row=83)
     def serie(xref, yref, nombre, color, ancho=2.0, guion=None, marcador=None):
         s = Series(yref, xref, title=nombre)
@@ -413,7 +414,8 @@ def grafica_agua(colx, coly_media, coly_dis, cx, cy, titulo_g):
         if guion: s.graphicalProperties.line.dashStyle = guion
         if marcador:
             s.marker.symbol = "circle"; s.marker.size = 9; s.marker.graphicalProperties.solidFill = color
-            s.graphicalProperties.line.noFill = True
+            # Solo el punto, sin línea. La línea lleva noFill o solidFill, nunca los dos: con los dos Excel no abre el libro.
+            s.graphicalProperties.line.solidFill = None; s.graphicalProperties.line.noFill = True
         else:
             s.marker.symbol = "none"
         s.smooth = False
@@ -554,7 +556,7 @@ def g_ac(ws_dest, ancla, puntos=((13, "Laboratorio", AZUL), (14, "Campo", ROJO))
     s.graphicalProperties.line.solidFill = "999B9D"; s.graphicalProperties.line.dashStyle = "dash"; s.marker.symbol = "none"; s.smooth = True
     ch.series.append(s)
     for r, nombre, color in puntos:
-        p = Series(Reference(wsG, min_col=8, min_row=r), Reference(wsG, min_col=7, min_row=r), title=f"Tu mezcla ({nombre})")
+        p = Series(Reference(wsG, min_col=8, min_row=r), Reference(wsG, min_col=7, min_row=r), title=f"Tu mezcla ({nombre})" if nombre else "Tu mezcla")
         p.marker.symbol = "circle"; p.marker.size = 10; p.marker.graphicalProperties.solidFill = color; p.graphicalProperties.line.noFill = True
         ch.series.append(p)
     ch.roundedCorners = False; ch.legend.position = "b"; ch.legend.overlay = False; ch.x_axis.delete = False; ch.y_axis.delete = False
@@ -715,5 +717,10 @@ for ws in wb.worksheets:
 wb["Datos"].sheet_properties.tabColor = "FFC107"
 for n in ("Laboratorio", "Campo"): wb[n].sheet_properties.tabColor = AZUL
 for n in ("Reporte Lab", "Reporte Campo"): wb[n].sheet_properties.tabColor = ROJO
+# Sin <c:overlay val="0"/> Excel dibuja el título y los títulos de los ejes encima de la gráfica y de los números.
+for ws in wb.worksheets:
+    for ch in ws._charts:
+        for t in (ch.title, ch.x_axis.title, ch.y_axis.title):
+            if t is not None: t.overlay = False
 wb.save(SALIDA)
 print("ok", SALIDA)
