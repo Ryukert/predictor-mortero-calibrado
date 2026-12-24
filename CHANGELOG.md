@@ -12,6 +12,10 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.7.0] · 24 de diciembre de 2026
+
+Libro de Excel con toda la calculadora. La página no cambia.
+
 ### Agregado
 
 - **Libro de Excel** `excel/Predictor-mortero-calibrado.xlsx`: toda la calculadora con fórmulas vivas, en pestañas. Datos de entrada, constantes de norma, cálculos de laboratorio y de campo, presets de obra, vacíos y agua requerida, estadística e intervalos de confianza, lote de prueba, gráficas, y los reportes impresos de laboratorio y de campo en media carta con la página de etiquetas. Con los mismos datos da lo mismo que la página.
