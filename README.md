@@ -40,6 +40,8 @@ src/estilos.css          Estilos (Tailwind) y formato de impresión en media car
 src/index.html           Plantilla de la página
 herramientas/construir.mjs   Compila src/ → index.html, assets/app.js, assets/app.css y sw.js
 herramientas/verificar.mjs   Pruebas en Chrome sin ventana
+herramientas/excel/      Genera y verifica el libro de Excel (Python)
+excel/                   Predictor-mortero-calibrado.xlsx: la calculadora en Excel (no se publica en Vercel)
 assets/                  Lo compilado (se sube al repositorio), los logotipos (128 px), el ícono y el registro del modo sin conexión
 img/                     Originales: uagro-original.png (sello UAGro, 2238 px), miidt-original.jpg (MIIDT) y
                          fondo-original.png (fondo de pantalla; en assets/ va como fondo.webp y fondo-movil.webp)
@@ -63,6 +65,23 @@ cambio; si se olvida, `npm run probar` (y GitHub Actions) lo detecta.
 Las pruebas revisan que lo compilado corresponda a `src/`, que la página no pida nada fuera del propio sitio, que la
 mezcla inicial y los cinco presets de obra den exactamente lo mismo que la versión original, que los vacíos, el agua
 requerida, la t de Student y los intervalos den lo esperado, que funcione sin internet y abierta con doble clic. Corren en GitHub Actions en cada push.
+
+## Libro de Excel
+
+`excel/Predictor-mortero-calibrado.xlsx` tiene toda la calculadora con fórmulas: se cambian los datos en la hoja
+**Datos** (celdas amarillas) y todo se recalcula. Pestañas: Portada, Datos, Constantes, Laboratorio, Campo, Presets de
+obra, Vacíos y agua, Estadística, Lote de prueba, Gráficas, Reporte Lab y Reporte Campo (media carta, con etiquetas).
+
+Usa las mismas fórmulas que `src/calculos.mjs`; el agua máxima se despeja de forma exacta en lugar de la bisección de la
+página, con el mismo resultado. **Si cambia un cálculo de la página, se cambia también en `herramientas/excel/generar.py`**
+y se vuelve a generar:
+
+```bash
+python3 -m venv .venv-excel && .venv-excel/bin/pip install -r herramientas/excel/requisitos.txt   # una vez
+.venv-excel/bin/python herramientas/excel/generar.py      # escribe excel/Predictor-mortero-calibrado.xlsx
+.venv-excel/bin/python herramientas/excel/verificar.py    # evalúa todas las fórmulas y compara con la página
+.venv-excel/bin/python herramientas/excel/verificar.py 110 120 130   # lo mismo, con ensayes
+```
 
 ## Ramas y versiones
 
