@@ -12,6 +12,10 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **`herramientas/excel/verificar.py` en Windows**: la consola de Windows (cp1252) no podía mostrar caracteres como «·», «–» o «f̄» y el verificador se caía con `UnicodeEncodeError` a la mitad del reporte. Ahora escribe siempre en UTF-8.
+
 ## [1.7.0] · 24 de diciembre de 2026
 
 Libro de Excel con toda la calculadora. La página no cambia.
