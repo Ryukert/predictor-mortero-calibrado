@@ -12,6 +12,15 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.6.1] · 24 de diciembre de 2026
+
+Las pruebas corren en macOS. La página no cambia.
+
+### Corregido
+
+- **Pruebas en macOS**: para borrar los ensayes se usaba Ctrl+A, que en macOS no selecciona todo, así que el texto no se borraba y fallaban «al borrar los ensayes vuelve a la predicción del modelo» e «industrializado (c = 0.10)». Ahora se borra con triple clic, igual que los demás campos.
+- `herramientas/verificar.mjs` busca también Chrome, Edge y Chromium en `/Applications` (macOS) y, si no encuentra navegador, lo avisa con un mensaje claro en lugar de un error de puppeteer.
+
 ## [1.6.0] · 27 de noviembre de 2026
 
 Vacíos de la arena, cruce por la cantidad de agua requerida y estadística de la resistencia (desviación estándar e intervalos de confianza hasta el 95 %). Con los mismos datos, la resistencia, la relación a/c, el rendimiento y el lote de prueba no cambian.
