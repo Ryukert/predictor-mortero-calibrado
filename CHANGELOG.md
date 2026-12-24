@@ -12,6 +12,15 @@ En todas las versiones los resultados del cálculo son los mismos que los de la 
 
 ## [Sin publicar]
 
+## [1.8.2] · 24 de diciembre de 2026
+
+Mantenimiento de dependencias y de GitHub Actions. La página y los cálculos no cambian.
+
+### Cambiado
+
+- **Tailwind 3.4.17 → 3.4.19 y Montserrat (Fontsource) 5.3.0 → 5.3.1** (PR #8 de Dependabot): `assets/app.css` solo cambia en el número de versión de su comentario de licencia; la tipografía y `assets/app.js` son idénticos.
+- **PRs de Dependabot compilados solos**: `.github/workflows/compilar-dependabot.yml` compila la página, sube lo compilado a la rama del PR y corre las pruebas. El resultado aparece en el commit nuevo como «pruebas (compilado por Actions)». Antes la prueba «lo compilado corresponde a src/» fallaba en cada PR de Dependabot.
+
 ## [1.8.1] · 24 de diciembre de 2026
 
 Mantenimiento de dependencias. La página y los cálculos no cambian.

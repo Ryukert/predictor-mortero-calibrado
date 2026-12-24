@@ -47,10 +47,12 @@ img/                     Originales: uagro-original.png (sello UAGro, 2238 px), 
                          fondo-original.png (fondo de pantalla; en assets/ va como fondo.webp y fondo-movil.webp)
 ```
 
-Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver `.npmrc`), Tailwind 3.4.17,
-esbuild 0.28.2, Montserrat (Fontsource 5.3.0). Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
+Versiones fijas (sin `^`): React 18.3.1, Recharts 2.1.9 (la misma de antes; ver `.npmrc`), Tailwind 3.4.19,
+esbuild 0.28.2, Montserrat (Fontsource 5.3.1). Nada cambia solo: Dependabot propone las actualizaciones una vez al mes y pasan por las pruebas.
 Dependabot no propone versiones mayores de React, Tailwind ni puppeteer: cada una pide una migración aparte
 (Tailwind 4 cambia la compilación, puppeteer 25 la forma en que las pruebas escriben y React 19 no lo admite Recharts 2.1.9).
+En los PRs de Dependabot, `.github/workflows/compilar-dependabot.yml` compila la página, sube lo compilado a la rama del PR
+y corre las pruebas; el resultado aparece en el commit nuevo como «pruebas (compilado por Actions)».
 
 ## Hacer un cambio
 
@@ -89,7 +91,7 @@ python3 -m venv .venv-excel && .venv-excel/bin/pip install -r herramientas/excel
 
 ## Ramas y versiones
 
-Versión actual: **1.8.1**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
+Versión actual: **1.8.2**. Los cambios de cada versión están en [`CHANGELOG.md`](CHANGELOG.md) (versionado semántico).
 
 | Rama | Para qué |
 | --- | --- |
